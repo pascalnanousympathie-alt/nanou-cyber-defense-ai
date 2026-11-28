@@ -512,9 +512,7 @@ class AuthStore:
             statement = (
                 select(password_reset_tokens.c.id, password_reset_tokens.c.user_id)
                 .select_from(
-                    password_reset_tokens.join(
-                        users, password_reset_tokens.c.user_id == users.c.id
-                    )
+                    password_reset_tokens.join(users, password_reset_tokens.c.user_id == users.c.id)
                 )
                 .where(
                     password_reset_tokens.c.token_hash == token_hash,
@@ -530,9 +528,9 @@ class AuthStore:
                 return None
             user_id = token_row["user_id"]
             connection.execute(
-                update(users).where(users.c.id == user_id).values(
-                    password_hash=password_hash, updated_at=now
-                )
+                update(users)
+                .where(users.c.id == user_id)
+                .values(password_hash=password_hash, updated_at=now)
             )
             connection.execute(
                 update(password_reset_tokens)
