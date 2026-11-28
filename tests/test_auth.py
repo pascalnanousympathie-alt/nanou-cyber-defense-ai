@@ -1130,3 +1130,119 @@ def test_google_provider_waits_for_optional_postgres_identity_migration(
     assert providers.status_code == 200
     assert providers.json()["google"]["enabled"] is False
     assert providers.json()["google"]["reason"] == "identity_storage_migration_required"
+
+
+def test_email_password_reset_is_single_use_and_revokes_old_sessions(
+    monkeypatch, tmp_path
+) -> None:
+    import nanou_cyber_ai.api as api_module
+
+    monkeypatch.setattr(settings, "database_url", None)
+    monkeypatch.setattr(settings, "data_dir", tmp_path)
+    monkeypatch.setattr(settings, "auth_attempts_per_window", 50)
+    monkeypatch.setattr(
+        settings,
+        "bootstrap_token",
+        SecretStr("test-bootstrap-token-long-enough-1234567890"),
+    )
+    monkeypatch.setattr(api_module, "password_reset_email_configured", lambda: True)
+    delivered: dict[str, str] = {}
+
+    def capture_email(*, recipient: str, token: str) -> None:
+        delivered["recipient"] = recipient
+        delivered["token"] = token
+
+    monkeypatch.setattr(api_module, "send_password_reset_email", capture_email)
+    old_password = "Before-Reset-Password-42!"
+    new_password = "After-Reset-Password-84!"
+
+    with TestClient(app) as client:
+        csrf = _csrf(client)
+        bootstrap = client.post(
+            "/api/auth/bootstrap",
+            headers={"X-CSRF-Token": csrf},
+            json={
+                "email": "reset-admin@example.test",
+                "display_name": "Reset Admin",
+                "password": old_password,
+                "bootstrap_token": "test-bootstrap-token-long-enough-1234567890",
+            },
+        )
+        assert bootstrap.status_code == 200
+        old_session = client.cookies.get(settings.session_cookie_name)
+        assert old_session
+
+        request_reset = client.post(
+            "/api/auth/password/forgot",
+            headers={"X-CSRF-Token": csrf},
+            json={"email": "reset-admin@example.test"},
+        )
+        assert request_reset.status_code == 202
+        assert "reset-admin@example.test" not in request_reset.text
+        assert "token" not in request_reset.text.lower()
+        assert delivered["recipient"] == "reset-admin@example.test"
+        reset_token = delivered["token"]
+
+        unknown_email = client.post(
+            "/api/auth/password/forgot",
+            headers={"X-CSRF-Token": csrf},
+            json={"email": "unknown@example.test"},
+        )
+        assert unknown_email.status_code == request_reset.status_code
+        assert unknown_email.json() == request_reset.json()
+
+        with TestClient(app) as old_browser:
+            old_browser.cookies.set(settings.session_cookie_name, old_session)
+            assert old_browser.get("/api/auth/me").json()["authenticated"] is True
+
+        completed = client.post(
+            "/api/auth/password/reset",
+            headers={"X-CSRF-Token": csrf},
+            json={"token": reset_token, "new_password": new_password},
+        )
+        assert completed.status_code == 200
+        assert completed.json()["password_reset"] is True
+        assert client.get("/api/auth/me").json()["authenticated"] is True
+
+        with TestClient(app) as old_browser:
+            old_browser.cookies.set(settings.session_cookie_name, old_session)
+            assert old_browser.get("/api/auth/me").json()["authenticated"] is False
+            old_csrf = _csrf(old_browser)
+            old_login = old_browser.post(
+                "/api/auth/login",
+                headers={"X-CSRF-Token": old_csrf},
+                json={"email": "reset-admin@example.test", "password": old_password},
+            )
+            assert old_login.status_code == 401
+            new_login = old_browser.post(
+                "/api/auth/login",
+                headers={"X-CSRF-Token": old_csrf},
+                json={"email": "reset-admin@example.test", "password": new_password},
+            )
+            assert new_login.status_code == 200
+
+        reused = client.post(
+            "/api/auth/password/reset",
+            headers={"X-CSRF-Token": csrf},
+            json={"token": reset_token, "new_password": "Another-Reset-Password-23!"},
+        )
+        assert reused.status_code == 400
+
+
+def test_password_reset_requires_email_delivery_configuration(monkeypatch, tmp_path) -> None:
+    import nanou_cyber_ai.api as api_module
+
+    monkeypatch.setattr(settings, "database_url", None)
+    monkeypatch.setattr(settings, "data_dir", tmp_path)
+    monkeypatch.setattr(api_module, "password_reset_email_configured", lambda: False)
+
+    with TestClient(app) as client:
+        csrf = _csrf(client)
+        response = client.post(
+            "/api/auth/password/forgot",
+            headers={"X-CSRF-Token": csrf},
+            json={"email": "unknown@example.test"},
+        )
+
+    assert response.status_code == 503
+    assert "récupération par e-mail" in response.json()["detail"]

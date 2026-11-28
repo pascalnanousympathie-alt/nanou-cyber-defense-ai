@@ -430,7 +430,7 @@ def test_global_locale_catalog_and_premium_mcp_hub_styles() -> None:
             )
     assert set(extra_catalogs) == set(locales)
     expected_extra_keys = extra_catalogs["fr"]
-    assert len(expected_extra_keys) == 48
+    assert len(expected_extra_keys) == 57
     assert all(keys == expected_extra_keys for keys in extra_catalogs.values())
 
     html_keys = set(re.findall(r'data-i18n="([A-Za-z][A-Za-z0-9]*)"', home.text))
@@ -460,3 +460,23 @@ def test_global_locale_catalog_and_premium_mcp_hub_styles() -> None:
     assert "transform-style:preserve-3d" in stylesheet.text
     assert ".mcp-mode-grid" in stylesheet.text
     assert "prefers-reduced-motion:reduce" in stylesheet.text
+
+
+def test_email_password_recovery_ui_is_served() -> None:
+    with TestClient(app) as client:
+        home = client.get("/")
+        script = client.get("/assets/app.js")
+
+    assert home.status_code == 200
+    assert 'id="forgot-password-open-link"' in home.text
+    assert 'id="password-reset-request-form"' in home.text
+    assert 'id="password-reset-request-email"' in home.text
+    assert 'id="password-reset-complete-panel"' in home.text
+    assert 'id="password-reset-complete-form"' in home.text
+    assert 'autocomplete="new-password"' in home.text
+    assert script.status_code == 200
+    assert '"/api/auth/password/forgot"' in script.text
+    assert '"/api/auth/password/reset"' in script.text
+    assert '#reset-password?' in script.text
+    assert "history.replaceState" in script.text
+    assert "passwordResetToken" in script.text

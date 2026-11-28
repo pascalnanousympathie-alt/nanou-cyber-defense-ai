@@ -85,6 +85,16 @@
         </div>
         <div id="auth-message" class="auth-message" role="status" aria-live="polite">Vérification de la sécurité et du compte…</div>
 
+        <div id="password-reset-complete-panel" class="auth-form" hidden>
+          <strong data-i18n="passwordResetTitle">Définir un nouveau mot de passe</strong>
+          <p data-i18n="passwordResetHelp">Choisissez un mot de passe d’au moins 12 caractères. Le lien est à usage unique et expire rapidement.</p>
+          <form id="password-reset-complete-form" class="auth-form">
+            <div class="field"><label for="password-reset-new" data-i18n="newPassword">Nouveau mot de passe</label><input id="password-reset-new" type="password" minlength="12" maxlength="128" autocomplete="new-password" required></div>
+            <div class="field"><label for="password-reset-confirm" data-i18n="confirmPassword">Confirmer le nouveau mot de passe</label><input id="password-reset-confirm" type="password" minlength="12" maxlength="128" autocomplete="new-password" required></div>
+            <div class="field"><button class="button button-primary" type="submit" data-i18n="resetPasswordButton">Réinitialiser le mot de passe</button></div>
+            <p id="password-reset-complete-status" class="form-message" role="status" aria-live="polite"></p>
+          </form>
+        </div>
         <div id="bootstrap-panel" class="auth-form-grid" hidden>
           <div class="auth-intro"><strong data-i18n="initialAdmin">Configuration initiale — Administrateur</strong><p data-i18n="initialAdminHelp">Seul le premier compte peut obtenir le rôle Administrateur. Saisissez votre mot de passe ici ; il ne sera jamais affiché dans les journaux.</p></div>
           <form id="bootstrap-form" class="auth-form">
@@ -102,6 +112,15 @@
             <div class="field"><label for="login-email" data-i18n="email">Adresse e-mail</label><input id="login-email" type="email" maxlength="320" autocomplete="username" required></div>
             <div class="field"><label for="login-password" data-i18n="password">Mot de passe</label><input id="login-password" type="password" maxlength="128" autocomplete="current-password" required></div>
             <div class="field"><button class="button button-primary" type="submit" data-i18n="submit">Se connecter</button></div>
+            <p class="auth-switch-line"><a id="forgot-password-open-link" href="#password-recovery" data-i18n="forgotPassword">Mot de passe oublié ?</a></p>
+          </form>
+          <form id="password-reset-request-form" class="auth-form" hidden>
+            <strong data-i18n="passwordResetRequestTitle">Récupérer l’accès au compte</strong>
+            <p data-i18n="passwordResetRequestHelp">Saisissez l’adresse associée au compte. Si elle correspond à un compte actif, un lien à usage unique sera envoyé.</p>
+            <div class="field"><label for="password-reset-request-email" data-i18n="email">Adresse e-mail</label><input id="password-reset-request-email" type="email" maxlength="320" autocomplete="email" required></div>
+            <div class="field"><button class="button button-primary" type="submit" data-i18n="sendPasswordResetLink">Envoyer le lien de récupération</button></div>
+            <p id="password-reset-request-status" class="form-message" role="status" aria-live="polite"></p>
+            <p class="auth-switch-line"><a id="password-reset-request-back-link" href="#login" data-i18n="backToLoginRecovery">Retour à la connexion</a></p>
           </form>
           <div id="google-auth-block" class="google-auth-block">
             <div class="google-auth-heading">

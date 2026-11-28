@@ -41,6 +41,13 @@ from nanou_cyber_ai.models import (
     MalwareInferenceResult,
     MalwareMetadata,
     MalwareMetadataIn,
+    PasswordResetCompleteIn,
+    PasswordResetRequestIn,
+)
+from nanou_cyber_ai.security.email import (
+    EmailDeliveryError,
+    password_reset_email_configured,
+    send_password_reset_email,
 )
 from nanou_cyber_ai.security.passwords import hash_password, verify_password
 from nanou_cyber_ai.settings import settings
@@ -738,6 +745,90 @@ async def login_account(item: AuthLoginIn, request: Request, response: Response)
         ip_digest=_ip_digest(request),
     )
     return {"user": {key: value for key, value in user.items() if key != "password_hash"}}
+
+
+@app.post("/api/auth/password/forgot", status_code=202)
+def request_password_reset(item: PasswordResetRequestIn, request: Request) -> dict[str, str]:
+    store = get_auth_store()
+    _check_rate_limit(store, request, item.email, "auth.password_reset_request")
+    if not password_reset_email_configured():
+        raise HTTPException(
+            status_code=503,
+            detail="La récupération par e-mail n'est pas encore configurée.",
+        )
+
+    user = store.get_user_by_email(item.email)
+    if user and user["is_active"] and user["is_approved"]:
+        raw_token = secrets.token_urlsafe(32)
+        token_hash = hashlib.sha256(raw_token.encode("utf-8")).hexdigest()
+        expires_at = datetime.now(UTC) + timedelta(
+            minutes=settings.password_reset_token_ttl_minutes
+        )
+        store.create_password_reset_token(
+            user_id=user["id"],
+            token_hash=token_hash,
+            expires_at=expires_at,
+        )
+        try:
+            send_password_reset_email(recipient=user["email"], token=raw_token)
+        except EmailDeliveryError:
+            store.revoke_password_reset_token(token_hash)
+            store.record_event(
+                actor_user_id=None,
+                action="auth.password.reset.delivery",
+                target_type="platform",
+                outcome="failed",
+                request_id=_request_id(request),
+                ip_digest=_ip_digest(request),
+            )
+        else:
+            store.record_event(
+                actor_user_id=None,
+                action="auth.password.reset.delivery",
+                target_type="platform",
+                outcome="sent",
+                request_id=_request_id(request),
+                ip_digest=_ip_digest(request),
+            )
+
+    return {
+        "message": (
+            "Si un compte actif correspond à cette adresse, un lien de récupération "
+            "a été envoyé. Vérifiez également les courriers indésirables."
+        )
+    }
+
+
+@app.post("/api/auth/password/reset")
+def complete_password_reset(
+    item: PasswordResetCompleteIn,
+    request: Request,
+    response: Response,
+) -> dict[str, bool]:
+    store = get_auth_store()
+    _check_rate_limit(store, request, "password-reset", "auth.password_reset_complete")
+    token_hash = hashlib.sha256(item.token.encode("utf-8")).hexdigest()
+    user_id = store.reset_password_with_token(
+        token_hash=token_hash,
+        password_hash=hash_password(item.new_password),
+        request_id=_request_id(request),
+        ip_digest=_ip_digest(request),
+    )
+    if user_id is None:
+        store.record_event(
+            actor_user_id=None,
+            action="auth.password.reset",
+            target_type="user",
+            outcome="invalid_expired_or_used",
+            request_id=_request_id(request),
+            ip_digest=_ip_digest(request),
+        )
+        raise HTTPException(
+            status_code=400,
+            detail="Ce lien de récupération est invalide, expiré ou déjà utilisé.",
+        )
+    _session_token(request, response, store, user_id)
+    return {"password_reset": True}
 
 
 @app.post("/api/auth/password")

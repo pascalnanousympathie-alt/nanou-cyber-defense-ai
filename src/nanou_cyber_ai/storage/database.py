@@ -60,6 +60,19 @@ sessions = Table(
 Index("ix_auth_sessions_user", sessions.c.user_id)
 Index("ix_auth_sessions_expiry", sessions.c.expires_at)
 
+password_reset_tokens = Table(
+    "auth_password_reset_tokens",
+    metadata,
+    Column("id", String(32), primary_key=True),
+    Column("user_id", String(32), ForeignKey("users.id", ondelete="CASCADE"), nullable=False),
+    Column("token_hash", String(64), nullable=False, unique=True),
+    Column("created_at", DateTime(timezone=True), nullable=False, server_default=func.now()),
+    Column("expires_at", DateTime(timezone=True), nullable=False),
+    Column("used_at", DateTime(timezone=True)),
+)
+Index("ix_password_reset_user", password_reset_tokens.c.user_id)
+Index("ix_password_reset_expiry", password_reset_tokens.c.expires_at)
+
 users.to_metadata(google_metadata)
 google_identities = Table(
     "google_identities",

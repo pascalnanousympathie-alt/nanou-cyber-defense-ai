@@ -17,6 +17,7 @@ from nanou_cyber_ai.storage.database import (
     auth_attempts,
     google_identities,
     platform_state,
+    password_reset_tokens,
     sessions,
     users,
 )
@@ -452,6 +453,9 @@ class AuthStore:
                 )
                 .values(revoked_at=now)
             )
+            connection.execute(
+                delete(password_reset_tokens).where(password_reset_tokens.c.user_id == user_id)
+            )
             self._audit(
                 connection,
                 actor_user_id=user_id,
@@ -463,6 +467,97 @@ class AuthStore:
                 ip_digest=ip_digest,
             )
         return True
+
+    def create_password_reset_token(
+        self,
+        *,
+        user_id: str,
+        token_hash: str,
+        expires_at: datetime,
+    ) -> None:
+        now = datetime.now(UTC)
+        with self.database.engine.begin() as connection:
+            connection.execute(
+                delete(password_reset_tokens).where(password_reset_tokens.c.user_id == user_id)
+            )
+            connection.execute(
+                insert(password_reset_tokens).values(
+                    id=uuid.uuid4().hex,
+                    user_id=user_id,
+                    token_hash=token_hash,
+                    created_at=now,
+                    expires_at=expires_at,
+                    used_at=None,
+                )
+            )
+
+    def revoke_password_reset_token(self, token_hash: str) -> None:
+        with self.database.engine.begin() as connection:
+            connection.execute(
+                delete(password_reset_tokens).where(password_reset_tokens.c.token_hash == token_hash)
+            )
+
+    def reset_password_with_token(
+        self,
+        *,
+        token_hash: str,
+        password_hash: str,
+        request_id: str | None,
+        ip_digest: str | None,
+    ) -> str | None:
+        now = datetime.now(UTC)
+        with self.database.engine.begin() as connection:
+            statement = (
+                select(password_reset_tokens.c.id, password_reset_tokens.c.user_id)
+                .select_from(
+                    password_reset_tokens.join(
+                        users, password_reset_tokens.c.user_id == users.c.id
+                    )
+                )
+                .where(
+                    password_reset_tokens.c.token_hash == token_hash,
+                    password_reset_tokens.c.used_at.is_(None),
+                    password_reset_tokens.c.expires_at > now,
+                    users.c.is_active.is_(True),
+                    users.c.is_approved.is_(True),
+                )
+                .with_for_update()
+            )
+            token_row = connection.execute(statement).mappings().first()
+            if token_row is None:
+                return None
+            user_id = token_row["user_id"]
+            connection.execute(
+                update(users).where(users.c.id == user_id).values(
+                    password_hash=password_hash, updated_at=now
+                )
+            )
+            connection.execute(
+                update(password_reset_tokens)
+                .where(password_reset_tokens.c.user_id == user_id)
+                .values(used_at=now)
+            )
+            connection.execute(delete(sessions).where(sessions.c.user_id == user_id))
+            connection.execute(
+                update(api_keys)
+                .where(
+                    api_keys.c.owner_user_id == user_id,
+                    api_keys.c.scopes.in_([_ADMIN_PAIRING_SCOPE, _ADMIN_BRIDGE_SCOPE]),
+                    api_keys.c.revoked_at.is_(None),
+                )
+                .values(revoked_at=now)
+            )
+            self._audit(
+                connection,
+                actor_user_id=user_id,
+                action="auth.password.reset",
+                target_type="user",
+                target_id=user_id,
+                outcome="success",
+                request_id=request_id,
+                ip_digest=ip_digest,
+            )
+        return user_id
 
     def list_users(self, limit: int = 200) -> list[dict[str, Any]]:
         with self.database.engine.connect() as connection:

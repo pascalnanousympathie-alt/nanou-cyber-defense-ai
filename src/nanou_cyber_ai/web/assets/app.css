@@ -1410,3 +1410,9 @@ body[dir="rtl"] .sidebar{border-left:1px solid var(--border);border-right:0;left
   .google-auth-block { transition: none; }
   .google-auth-block:hover { transform: none; }
 }
+
+.password-reset-panel { max-width: 560px; }
+#password-reset-complete-panel { max-width: 620px; margin-top: 14px; }
+#password-reset-complete-form { border: 0; padding: 0; }
+#password-reset-request-form .form-message,
+#password-reset-complete-form .form-message { line-height: 1.6; overflow-wrap: anywhere; }
