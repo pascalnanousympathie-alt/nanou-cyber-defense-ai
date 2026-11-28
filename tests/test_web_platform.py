@@ -341,6 +341,13 @@ def test_login_first_google_signup_link_and_category_home_are_served() -> None:
     assert 'shape: "pill"' in app_script.text
     assert 'logo_alignment: "left"' in app_script.text
     assert "width: 300" in app_script.text
+    auth_loader = app_script.text.split("async function loadAuth() {", 1)[1].split(
+        "\\nasync function submitBootstrap", 1
+    )[0]
+    assert "await loadGoogleLinkStatus();" in auth_loader
+    assert "Ce compte existe déjà." in app_script.text
+    assert "An account already exists with this email." in app_script.text
+    assert "Efa misy kaonty amin'ity mailaka ity." in app_script.text
     assert stylesheet.status_code == 200
     assert ".google-auth-block::before" in stylesheet.text
     assert ".google-auth-seal" in stylesheet.text
