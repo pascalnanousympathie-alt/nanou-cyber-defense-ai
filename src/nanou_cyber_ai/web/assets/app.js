@@ -196,7 +196,19 @@ async function handleGoogleCredential(response) {
   } catch (error) {
     googleCredentialAction = "signin";
     const status = linking ? byId("google-link-status") : byId("google-auth-status");
-    status.textContent = error.message || "Tsy nahomby ny fanamarinana Google.";
+    const existingPasswordAccount = !linking
+      && typeof error.message === "string"
+      && error.message.startsWith("An account with this email already exists.");
+    if (existingPasswordAccount) {
+      const guidance = {
+        fr: "Ce compte existe déjà. Connectez-vous d’abord avec votre adresse e-mail et votre mot de passe, puis ouvrez le panneau Compte pour associer Google. L’association automatique est bloquée pour protéger votre compte.",
+        en: "An account already exists with this email. Sign in with your email and password first, then open the Account panel to link Google. Automatic linking is blocked to protect your account.",
+        mg: "Efa misy kaonty amin'ity mailaka ity. Midira amin'ny adiresy mailaka sy tenimiafina aloha, ary sokafy ny fizarana Kaonty hampifandraisana an'i Google. Voasakana ny fampifandraisana mandeha ho azy mba hiarovana ny kaontinao."
+      };
+      status.textContent = guidance[document.documentElement.lang] || guidance.fr;
+    } else {
+      status.textContent = error.message || "Tsy nahomby ny fanamarinana Google.";
+    }
   }
 }
 
@@ -645,6 +657,7 @@ async function loadAuth() {
       byId("account-email").textContent = currentUser.email;
       byId("account-role").textContent = currentUser.role.toUpperCase();
       byId("auth-message").textContent = "Votre session est protégée et sera révoquée automatiquement à son expiration.";
+      await loadGoogleLinkStatus();
     } else if (status.bootstrap_required) {
       setAuthPanels("bootstrap");
       updateRoleVisibility();
