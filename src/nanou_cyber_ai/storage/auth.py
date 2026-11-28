@@ -16,8 +16,8 @@ from nanou_cyber_ai.storage.database import (
     audit_events,
     auth_attempts,
     google_identities,
-    platform_state,
     password_reset_tokens,
+    platform_state,
     sessions,
     users,
 )
@@ -494,7 +494,9 @@ class AuthStore:
     def revoke_password_reset_token(self, token_hash: str) -> None:
         with self.database.engine.begin() as connection:
             connection.execute(
-                delete(password_reset_tokens).where(password_reset_tokens.c.token_hash == token_hash)
+                delete(password_reset_tokens).where(
+                    password_reset_tokens.c.token_hash == token_hash
+                )
             )
 
     def reset_password_with_token(
