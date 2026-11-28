@@ -477,6 +477,6 @@ def test_email_password_recovery_ui_is_served() -> None:
     assert script.status_code == 200
     assert '"/api/auth/password/forgot"' in script.text
     assert '"/api/auth/password/reset"' in script.text
-    assert '#reset-password?' in script.text
+    assert "#reset-password?" in script.text
     assert "history.replaceState" in script.text
     assert "passwordResetToken" in script.text
