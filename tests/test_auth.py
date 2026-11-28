@@ -1132,9 +1132,7 @@ def test_google_provider_waits_for_optional_postgres_identity_migration(
     assert providers.json()["google"]["reason"] == "identity_storage_migration_required"
 
 
-def test_email_password_reset_is_single_use_and_revokes_old_sessions(
-    monkeypatch, tmp_path
-) -> None:
+def test_email_password_reset_is_single_use_and_revokes_old_sessions(monkeypatch, tmp_path) -> None:
     import nanou_cyber_ai.api as api_module
 
     monkeypatch.setattr(settings, "database_url", None)
