@@ -1,6 +1,16 @@
 # Parallel Orchestration Runbook — Nanou Cyber Defense AI
 
-Last verified: 2026-11-29 (UTC). This current Preview/auth handoff supersedes earlier Google configuration and sign-in status notes where they conflict; older records remain historical.
+Last verified: 2026-11-29 (UTC). This latest diagnostic supersedes earlier Preview session-status statements; older records remain historical evidence.
+
+## Latest diagnostic — Preview browser session mismatch — 2026-11-29
+
+- PR #18 remains OPEN / Draft / unmerged. Tested application commit remains `a73ac010c4b4aab9758f63f332feedd8358d9f11`; current docs-only head before this diagnostic update: `69917d5d7185c49c93ea1fe861160769bc2b95c8`. Preview deployment `dpl_3EgBkGLEeBjbverdbQ5xKikEdjZ8` is READY.
+- Same-tab GET `/api/auth/me` returned `authenticated=false`; same-tab GET `/api/auth/google/status` returned 401. Do not describe the browser as currently logged in just because an older rendered account panel still showed Admin.
+- Neon Preview read-only query (project `young-snow-19049684`, branch `br-long-field-bianlzu3`, database `nanou_preview`, role `nanou_preview_app`) confirms one Admin user, still active and approved, plus one unexpired session row. Created `2026-11-29T13:13:58.852Z`; last seen `2026-11-29T16:11:03.483Z`; expires `2026-11-30T01:13:58.852Z`. No token hash was read. Account disablement and total DB-session expiry are not supported by this evidence.
+- Google was previously verified configured and linked (`enabled=true`, `available=true`, `linked=true`). Do not re-link or reset the password. The next recovery action is sign-in through the already-linked Google identity, then verify both auth endpoints in the same browser tab.
+- Vercel's last-hour runtime-error aggregation found no runtime errors. Runtime log inspection was unavailable because the requested window exceeded Hobby retention. Browser Connector content/screenshot requests timed out during this pass. No cookies, passwords, or OAuth secrets were inspected.
+- Root cause is **NOT CONFIRMED**. Current working hypothesis: mismatch between the browser's presented session cookie/context and the remaining Preview DB session. Do not change cookie flags, revoke DB sessions, alter roles, or perform DDL without additional proof.
+- Production, main, SSO, environment secrets and DB data remain untouched. No merge, Production deployment, or payment action.
 
 ## Current PR #18 Preview and authentication acceptance — 2026-11-29
 
