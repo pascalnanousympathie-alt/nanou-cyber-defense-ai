@@ -1,6 +1,16 @@
 # Project Status — Nanou Cyber Defense AI
 
-Last verified: 2026-11-27 (UTC)
+Last verified: 2026-11-29 (UTC). The newest continuation below supersedes older PR #18 Google/auth/Preview status statements where they conflict; older entries remain historical evidence.
+
+## Latest continuation — Preview login, Google linking and exact-head checks — 2026-11-29
+
+- PR #18 remains **OPEN / Draft / mergeable / unmerged**. Feature branch: `feat/auth-google-category-home-20261127`; exact observed head: `a73ac010c4b4aab9758f63f332feedd8358d9f11`. Base remains `main`. No merge, main update or Production deployment was performed.
+- The current Git-linked Preview deployment is **READY**: `dpl_5C2eUSEq8yk4kyYvybEAG2bbuht9`, exact source SHA `a73ac010c4b4aab9758f63f332feedd8358d9f11`, immutable URL: `https://nanou-cyber-defense-9qpj641od-nanou3.vercel.app/`. The branch preview currently serves the updated account panel after sign-in.
+- Authenticated Opera Preview verification (read-only GET requests): `/api/auth/me` returned `authenticated=true` for an active, approved Admin session; `/api/auth/providers` returned `google.enabled=true`; `/api/auth/google/status` returned `available=true, linked=true`. No password, cookie, session token or OAuth credential was read or recorded.
+- Exact-head CI run [46267517812](https://github.com/pascalnanousympathie-alt/nanou-cyber-defense-ai/actions/runs/46267517812): **PASS** — Ruff lint/format, **167 passed / 4 skipped**, ML smoke and dependency audit all succeeded. Pytest emitted a non-failing pytest-asyncio default-loop-scope deprecation warning; this did not affect the exit status.
+- Exact-head Security run [46267517859](https://github.com/pascalnanousympathie-alt/nanou-cyber-defense-ai/actions/runs/46267517859): **PASS** — CodeQL Python, CodeQL JavaScript/TypeScript and Gitleaks secret-history scan.
+- The password-recovery routes and single-use token/session-revocation behavior are covered by the exact-head test suite. This is code/test evidence, not a claim that a new recovery email was sent in this verification.
+- No Production database, Production OAuth configuration, Vercel Production environment, SSO, secrets or live roles were changed. Keep PR #18 Draft/Open until a separate owner-approved release decision.
 
 ## Latest continuation — premium Google Sign-In presentation — 2026-11-27
 
