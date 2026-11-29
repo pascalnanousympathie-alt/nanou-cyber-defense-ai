@@ -2,6 +2,16 @@
 
 Last verified: 2026-11-29 (UTC). The newest continuation below supersedes older PR #18 Google/auth/Preview status statements where they conflict; older entries remain historical evidence.
 
+## Latest diagnostic — browser session mismatch — 2026-11-29
+
+- Current PR #18 head before this documentation-only diagnostic: `86f6f0a83c1ba6f77fb8a556e819bc68856344ed`; PR remains Draft/Open, mergeable and unmerged. The matching Vercel Preview `dpl_3EgBkGLEeBjbverdbQ5xKikEdjZ8` is READY and aliased to the branch preview domain.
+- A same-tab, same-origin read-only request to Preview `/api/auth/me` returned `authenticated=false`; `/api/auth/google/status` returned HTTP 401 `Authentication required`. This supersedes the earlier successful same-session observation for the current browser state; the account page's previous ADMIN label must not be treated as proof of a live session.
+- Read-only SQL against the isolated Neon Preview project `young-snow-19049684`, branch `br-long-field-bianlzu3`, database `nanou_preview`, role `nanou_preview_app`, confirms the account remains `admin / active / approved`. The session table contains two records, one unexpired. Its timestamps: created `2026-11-29T13:13:58.852Z`, last seen `2026-11-29T16:11:03.483Z`, expiry `2026-11-30T01:13:58.852Z`. Token hashes were not queried. This rules out a disabled account and does not support a claim that all stored sessions expired; it does not identify which browser cookie corresponds to the remaining session.
+- The existing Google identity status was previously verified `available=true, linked=true`, and Google provider config `enabled=true`. No new link or password reset is required. The safe recovery path is a fresh Google sign-in using the already-linked identity, followed by same-tab re-verification of `/api/auth/me` and `/api/auth/google/status`.
+- Vercel runtime-error aggregation for the recent one-hour window returned no runtime errors. Individual runtime logs could not be queried because the Hobby retention window rejected the requested time range. Opera Browser Connector then timed out on page-content/screenshot reads; no cookie values were inspected and no credentials were read.
+- Root cause remains **NOT CONFIRMED**. Current evidence points to a browser-session cookie/context mismatch versus the surviving Preview DB session, but does not prove whether the cookie was absent, stale, or bound to another browser context. Do not patch cookie attributes, revoke sessions, or change DB data without new evidence.
+- No Production DB, Production env, secrets, SSO, account roles, or live deployment was changed. No merge or Production deployment was performed.
+
 ## Latest continuation — Preview login, Google linking and exact-head checks — 2026-11-29
 
 - PR #18 remains **OPEN / Draft / mergeable / unmerged**. Feature branch: `feat/auth-google-category-home-20261127`; exact observed head: `a73ac010c4b4aab9758f63f332feedd8358d9f11`. Base remains `main`. No merge, main update or Production deployment was performed.
