@@ -1,6 +1,17 @@
 # Parallel Orchestration Runbook — Nanou Cyber Defense AI
 
-Last verified: 2026-11-27 (UTC)
+Last verified: 2026-11-29 (UTC). This current Preview/auth handoff supersedes earlier Google configuration and sign-in status notes where they conflict; older records remain historical.
+
+## Current PR #18 Preview and authentication acceptance — 2026-11-29
+
+- Keep work on `feat/auth-google-category-home-20261127` and PR #18 only. PR #18 is OPEN, Draft and unmerged. Tested application/runtime commit: `a73ac010c4b4aab9758f63f332feedd8358d9f11`; base branch remains `main`.
+- Current Git-linked Preview deployment for that exact application commit is READY: `dpl_5C2eUSEq8yk4kyYvybEAG2bbuht9`, `https://nanou-cyber-defense-9qpj641od-nanou3.vercel.app/`.
+- In the connected Opera Preview session, read-only API verification returned: `GET /api/auth/me` → `authenticated=true` and active/approved Admin; `GET /api/auth/providers` → `google.enabled=true`; `GET /api/auth/google/status` → `available=true, linked=true`. The account panel visibly confirms Google is linked. Do not copy passwords, OAuth values, cookies, or session tokens into docs, logs or chat.
+- CI run [46267517812](https://github.com/pascalnanousympathie-alt/nanou-cyber-defense-ai/actions/runs/46267517812) for exact application commit `a73ac010`: PASS — Ruff, 167 passed / 4 skipped, ML smoke and dependency audit. The pytest-asyncio default fixture-loop-scope warning is deprecation-only, not a failed step.
+- Security run [46267517859](https://github.com/pascalnanousympathie-alt/nanou-cyber-defense-ai/actions/runs/46267517859) for the same commit: PASS — CodeQL Python, CodeQL JavaScript/TypeScript and Gitleaks.
+- Password recovery is implemented with an opaque single-use token, stored token hash, expiry, old-session revocation and test coverage. Do not claim a fresh email delivery based only on test results.
+- A docs-only status refresh was applied after the tested application commit. The checks above prove the application commit, not a later docs-only HEAD; verify the resulting latest PR head checks before calling the refreshed branch fully green.
+- Production is untouched: no merge to `main`, Production deployment, Production OAuth setup, database DDL, role change, secret edit, or SSO change. Keep the PR Draft/Open until separately authorized.
 
 ## Latest continuation — Google button polish — 2026-11-27
 
