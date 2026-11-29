@@ -1239,7 +1239,6 @@ body[data-auth-state="bootstrap"] .auth-panel .panel-heading { margin-bottom: 8p
 body[data-auth-state="checking"] .auth-form-grid,
 body[data-auth-state="anonymous"] .auth-form-grid,
 body[data-auth-state="bootstrap"] .auth-form-grid { grid-template-columns: minmax(0, 1fr); }
-body[data-auth-state="authenticated"] .auth-panel[data-category-view],
 body[data-auth-state="authenticated"] [data-category-view][hidden] { display: none !important; }
 .category-home { margin: 22px 0 34px; }
 .category-heading { margin-bottom: 17px; }
