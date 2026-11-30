@@ -18,8 +18,6 @@ Last verified: 2026-11-30 (UTC). Latest operational verification follows; older 
 - No password-reset email was sent; SMTP delivery remains unverified. Google login, approved-account session creation, logout/re-login and Admin approval remain pending owner interaction in Opera.
 - Remaining release gates: owner performs Google sign-in/consent and verifies `/api/auth/me` authenticated; conduct controlled password-reset email delivery test; independently review the exact Production migration file and run a role-faithful migration test on an isolated restored branch; verify current scheduled backup and second offline recovery-key copy; complete independent security and operational acceptance. No merge or Production promotion without explicit owner approval.
 
-## Previous operational verification — 2026-11-30 (after production migration preparation)
-
 ## Previous operational verification — 2026-11-30 (app-code HEAD 76f1e1d; superseded by later docs-only commits)
 
 - PR #18 remains Draft/Open, mergeable and unmerged. Current branch: `feat/auth-google-category-home-20261127`; exact head: `76f1e1dfa1fe8c982e5fb46afc1d1e62c1ab18dc`. Do not merge or deploy Production.
