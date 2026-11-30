@@ -20,6 +20,7 @@ The “Tabletop simulation” menu is a local defensive exercise/report feature,
 - `/api/auth/bootstrap` — creates the one-time first Administrator.
 - `/api/auth/register` — creates a pending Viewer account.
 - `/api/auth/login`, `/api/auth/logout` — password login and server-side session revocation.
+- `/api/auth/password/forgot`, `/api/auth/password/reset` — generic email recovery request and single-use password reset.
 - `/api/admin/users`, `/api/admin/users/{id}` — Admin-only approval, role changes and deactivation.
 - `/api/admin/audit` — Admin-only audit-event listing.
 - `/api/cve/{cve_id}` — read-only NVD vulnerability lookup.
@@ -45,7 +46,7 @@ Roles:
 - `analyst` — prepare feature data, run inference, add metadata, view intelligence, and create local Attack Simulation tabletop reports (cannot add or revoke target scopes).
 - `viewer` — read permitted intelligence and metadata.
 
-The first account is created through one-time Administrator bootstrap. It requires a random `NANOU_BOOTSTRAP_TOKEN` of at least 32 characters stored in the hosting secret manager and entered once in the protected bootstrap form. Once claimed, bootstrap remains disabled; changing the token does not reopen it. The dedicated Preview already has its first active/approved Admin and `bootstrap_claimed=true`; the Production database currently has zero users. Public registrations remain pending until an Administrator approves them. There is no email verification or self-service password reset yet; account approval and recovery are administrator-managed.
+The first account is created through one-time Administrator bootstrap. It requires a random `NANOU_BOOTSTRAP_TOKEN` of at least 32 characters stored in the hosting secret manager and entered once in the protected bootstrap form. Once claimed, bootstrap remains disabled; changing the token does not reopen it. The dedicated Preview already has its first active/approved Admin and `bootstrap_claimed=true`; the Production database currently has zero users. Public registrations remain pending until an Administrator approves them. Email verification is not implemented yet. Self-service password recovery is available when the Preview/hosting SMTP configuration is valid: the app issues a random single-use token, stores only its SHA-256 hash, defaults to a 30-minute expiry, returns a generic response that does not disclose account existence, and revokes prior sessions on successful reset before issuing a new session to the reset browser. When SMTP is not configured or cannot deliver, the endpoint returns an error rather than claiming an email was sent. Production mail delivery is not claimed until separately tested.
 
 Audit events cover bootstrap, registration, login/logout outcomes, rate-limit events, account changes, feature preparation, and successful inference. Raw IP addresses are not stored; only a digest is retained.
 
@@ -122,7 +123,7 @@ Before public use:
 4. Resolve Production branch/deployment protection without disabling Vercel SSO or weakening other projects.
 5. Review monitoring, incident response, SAST/secrets/dependency alerts and independent security findings.
 6. Complete model-artifact integrity and separate validation-set threshold checks before claiming malware inference readiness.
-7. Implement email verification and self-service recovery before accepting public registrations at scale.
+7. Implement email verification and run a controlled Production recovery-email delivery test before accepting public registrations at scale.
 
 Vercel Hobby is restricted to personal/non-commercial use under its Terms of Service. Select a plan appropriate to the intended service before public/commercial operation. See [deployment runbook](deployment.md).
 
