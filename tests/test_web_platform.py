@@ -496,4 +496,3 @@ def test_expired_sessions_hide_cached_workspace_and_revalidate_on_focus() -> Non
     assert 'document.addEventListener("visibilitychange"' in response.text
     assert 'window.addEventListener("focus"' in response.text
     assert "window.setInterval(() => void revalidateAuthSession(), 60_000)" in response.text
-
