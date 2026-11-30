@@ -456,6 +456,21 @@ async function ensureCsrf() {
   return csrfToken;
 }
 
+function expireCurrentSession() {
+  if (!currentUser) return;
+  currentUser = null;
+  configuredMalwareModel = null;
+  adminUsersCache = [];
+  adminAuditCache = [];
+  currentCategory = "home";
+  loadedCategories.clear();
+  byId("metadata-list").replaceChildren();
+  byId("metadata-total").textContent = "0";
+  setAuthPanels("login");
+  byId("auth-message").textContent =
+    "Votre session a expiré ou a été révoquée. Connectez-vous à nouveau pour continuer.";
+}
+
 async function apiRequest(path, options = {}) {
   const method = (options.method || "GET").toUpperCase();
   const headers = {
@@ -506,6 +521,9 @@ async function apiRequest(path, options = {}) {
     await ensureCsrf();
     response = await sendRequest();
     payload = await readPayload(response);
+  }
+  if (response.status === 401 && currentUser) {
+    expireCurrentSession();
   }
   if (!response.ok) {
     const detail = typeof payload?.detail === "string" ? payload.detail : `HTTP ${response.status}`;
@@ -1352,6 +1370,38 @@ document.querySelectorAll("[data-category-target]").forEach((link) => {
 document.querySelectorAll("[data-open-category]").forEach((button) => {
   button.addEventListener("click", () => showCategory(button.dataset.openCategory));
 });
+
+let authRevalidationInFlight = null;
+
+async function revalidateAuthSession() {
+  if (!currentUser || document.hidden || authRevalidationInFlight) return;
+  authRevalidationInFlight = (async () => {
+    try {
+      const status = await apiRequest("/api/auth/me");
+      if (!status?.authenticated || !status.user || status.user.id !== currentUser?.id) {
+        expireCurrentSession();
+        return;
+      }
+      const roleChanged = status.user.role !== currentUser.role;
+      currentUser = status.user;
+      if (roleChanged) setAuthPanels("account");
+    } catch {
+      // apiRequest already clears the UI for HTTP 401. Network errors are transient
+      // and must not be mistaken for a confirmed session revocation.
+    }
+  })();
+  try {
+    await authRevalidationInFlight;
+  } finally {
+    authRevalidationInFlight = null;
+  }
+}
+
+document.addEventListener("visibilitychange", () => {
+  if (!document.hidden) void revalidateAuthSession();
+});
+window.addEventListener("focus", () => void revalidateAuthSession());
+window.setInterval(() => void revalidateAuthSession(), 60_000);
 
 async function initializePlatform() {
   renderCvePlaceholder();
