@@ -2,6 +2,24 @@
 
 Last verified: 2026-11-30 (UTC). Latest operational verification follows; older records remain historical evidence.
 
+## Latest continuation — 2026-11-30 (PR #18 latest head and migration rehearsal)
+
+- PR #18 remains OPEN / Draft / mergeable / unmerged. Branch: `feat/auth-google-category-home-20261127`. Latest docs-only HEAD checked: `bd1e4209fc811fe1ea45afdcdac5a0b8d3b6315c`; latest application-code HEAD remains `76f1e1dfa1fe8c982e5fb46afc1d1e62c1ab18dc`. Do not merge or promote Production.
+- Exact latest-head CI run `46394639002` completed SUCCESS: dependency-audit, ml-smoke, and test jobs; the test job's Ruff lint, Ruff format and pytest steps all succeeded.
+- Exact latest-head Security run `46394639099` completed SUCCESS: Gitleaks history scan, CodeQL Python and CodeQL JavaScript/TypeScript.
+- Vercel Preview deployment `dpl_GUrEsK3USeYxQEFxnf33NcF8dCUP` is READY on exact docs-only HEAD `bd1e4209`. The stable branch alias remains `https://nanou-cyber-defense-ai-git-feat-auth-google-categ-90207d-nanou3.vercel.app`.
+- Connected Opera read-only check on Preview `GET /ready` returned `{"status":"ready","database":"postgresql"}`; `GET /api/auth/providers` returned `google.enabled=true`; the current `/api/auth/me` browser context returned `authenticated=false`. The Google Identity Services iframe/button is rendered and the account chooser text is visible. No button was clicked and no user consent was performed.
+- Direct external fetch of the stable Preview alias returned Vercel `login_required`; this is the hosting SSO gate and does not establish an application runtime failure. Preserve Vercel SSO.
+- Do not add or re-save OAuth origins. The owner already confirmed both previously provided origins are saved. No OAuth settings were changed in this continuation.
+- Production read-only check: `google_identities` and `auth_password_reset_tokens` are both absent; Production still has 1 user. No Production table, row, role, grant, secret, SSO or deployment was changed.
+- Production migration-role validation (read-only): `nanou_migration_login` successfully assumed `nanou_migration_owner` within a transaction; the effective owner has public-schema USAGE and CREATE, while the login role itself has no direct public CREATE. Production default ACLs were verified: new tables grant DML to `nanou_runtime` and SELECT to `nanou_backup`; new sequences grant runtime SELECT/USAGE and backup SELECT.
+- Isolated restore rehearsal only: on branch `br-little-sound-bipv6bjm`, database `nanou_restore_drill_20261126`, the Google identity and password-reset table DDL, FK/unique constraints, and indexes were created and inspected successfully. This test database uses branch-local probe roles (`nanou_runtime_restore_probe` and `nanou_migration_owner_probe`), not the Production role names; grants were verified against those probe roles. Both new tables are empty; the restored copy's users count remained 0. The new tables are owned by the restore probe login. This validates the DDL shape and schema objects on the restored copy, but is NOT a run of the unmodified Production migration file under the Production owner role.
+- Source alignment review: the migration columns, types, foreign keys and index names match `src/nanou_cyber_ai/storage/database.py`. `auth_password_reset_tokens` is part of the required PostgreSQL metadata, so apply the reviewed migration before promoting code that requires it.
+- No password-reset email was sent; SMTP delivery remains unverified. Google login, approved-account session creation, logout/re-login and Admin approval remain pending owner interaction in Opera.
+- Remaining release gates: owner performs Google sign-in/consent and verifies `/api/auth/me` authenticated; conduct controlled password-reset email delivery test; independently review the exact Production migration file and run a role-faithful migration test on an isolated restored branch; verify current scheduled backup and second offline recovery-key copy; complete independent security and operational acceptance. No merge or Production promotion without explicit owner approval.
+
+## Previous operational verification — 2026-11-30 (after production migration preparation)
+
 ## Latest operational verification — 2026-11-30 (after production migration preparation)
 
 - PR #18 remains Draft/Open, mergeable and unmerged. Current branch: `feat/auth-google-category-home-20261127`; exact head: `76f1e1dfa1fe8c982e5fb46afc1d1e62c1ab18dc`. Do not merge or deploy Production.
