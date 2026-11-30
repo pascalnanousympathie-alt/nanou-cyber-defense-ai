@@ -1,6 +1,16 @@
 # Parallel Orchestration Runbook — Nanou Cyber Defense AI
 
-Last verified: 2026-11-29 (UTC). This latest diagnostic supersedes earlier Preview session-status statements; older records remain historical evidence.
+Last verified: 2026-11-30 (UTC). The newest continuation below supersedes earlier Preview session UI/session-status statements where they conflict; older records remain historical evidence.
+
+## Latest continuation — stale Preview session UI — 2026-11-30
+
+- Parent PR #18 remains Draft/Open and unmerged at `c5e0059a92d83263e3bdd5e226de3a006a2df7a7`, based on `main`. PR #19 is Draft/Open and unmerged at `4f48e9074771145b31f4a3bbd7071ae0e4b9db88`, based on the PR #18 feature branch. This is a stacked review; do not merge either PR without explicit owner approval.
+- New evidence: fresh PR #18 Preview `/api/auth/me` returned unauthenticated, and a freshly initialized page showed login + Google GIS. An older tab retained its previous Admin presentation. Classify this as stale frontend session state, not a server-side RBAC bypass. Keep the server authorization layer as the security boundary.
+- PR #19 centralizes HTTP 401 handling to clear current user, role/admin caches, malware-model state and metadata output, then return to the login gate. Revalidation runs on focus, `visibilitychange`, and a 60-second active-tab interval. A transient network error does not itself revoke the UI session.
+- Exact PR #19 CI [46385310575](https://github.com/pascalnanousympathie-alt/nanou-cyber-defense-ai/actions/runs/46385310575): PASS — Ruff lint/format; pytest **168 passed, 4 skipped**; ML smoke PASS; dependency audit PASS. The pytest-asyncio default fixture-loop-scope warning is deprecation-only.
+- Exact Preview deployment `dpl_Cc4UaT6N6RUUBVzWUhdEkEeGohA5` is READY on the PR #19 head. Immutable: `https://nanou-cyber-defense-85hrpc1e8-nanou3.vercel.app/`. Browser smoke remains NOT VERIFIED because Opera Browser Connector timed out after the deployment became READY.
+- Exact-head CodeQL/Gitleaks is NOT RUN for PR #19 because the current Security workflow only targets PR bases `main`, `feat/web-platform`, and `fix/admin-password-rotation`. PR #19 is stacked on `feat/auth-google-category-home-20261127`. Parent PR #18's earlier exact-head Security PASS is not evidence for this new code.
+- Preserve the existing dirty Termux checkout on `feat/web-platform`; no reset, clean, stash, rebase, pull, or overwrite was performed. No Production DB, secrets, OAuth environment, SSO, account roles or Production deployment was changed.
 
 ## Latest diagnostic — Preview browser session mismatch — 2026-11-29
 

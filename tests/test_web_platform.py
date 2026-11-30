@@ -480,3 +480,19 @@ def test_email_password_recovery_ui_is_served() -> None:
     assert "#reset-password?" in script.text
     assert "history.replaceState" in script.text
     assert "passwordResetToken" in script.text
+
+
+def test_expired_sessions_hide_cached_workspace_and_revalidate_on_focus() -> None:
+    with TestClient(app) as client:
+        response = client.get("/assets/app.js")
+
+    assert response.status_code == 200
+    assert "function expireCurrentSession()" in response.text
+    assert "if (response.status === 401 && currentUser)" in response.text
+    assert 'byId("metadata-list").replaceChildren();' in response.text
+    assert 'setAuthPanels("login");' in response.text
+    assert "async function revalidateAuthSession()" in response.text
+    assert 'apiRequest("/api/auth/me")' in response.text
+    assert 'document.addEventListener("visibilitychange"' in response.text
+    assert 'window.addEventListener("focus"' in response.text
+    assert "window.setInterval(() => void revalidateAuthSession(), 60_000)" in response.text

@@ -1,6 +1,18 @@
 # Project Status — Nanou Cyber Defense AI
 
-Last verified: 2026-11-29 (UTC). The newest continuation below supersedes older PR #18 Google/auth/Preview status statements where they conflict; older entries remain historical evidence.
+Last verified: 2026-11-30 (UTC). The newest continuation below supersedes older PR #18/PR #19 Preview-session UI status where they conflict; older entries remain historical evidence.
+
+## Latest continuation — stale Preview session UI — 2026-11-30
+
+- Repository: `pascalnanousympathie-alt/nanou-cyber-defense-ai`. Parent PR #18 remains OPEN / Draft / unmerged at `c5e0059a92d83263e3bdd5e226de3a006a2df7a7`, targeting `main`. Stacked PR #19 is OPEN / Draft / unmerged, branch `fix/session-expiry-ui-refresh-20261130`, based on the PR #18 branch; its verified head is `4f48e9074771145b31f4a3bbd7071ae0e4b9db88`. No merge or Production deployment was performed.
+- Fresh read-only Preview evidence on PR #18: `GET /api/auth/me` returned `authenticated=false`; after the page finished initializing, the page showed the login form and the official Google Identity Services button. An older already-open tab still displayed its previous Admin workspace. This is a stale client-side presentation in a long-lived tab; it is **not** evidence of a server-side authorization bypass. Do not treat a cached Admin badge as an authenticated session.
+- PR #19 changes only `src/nanou_cyber_ai/web/assets/app.js` and `tests/test_web_platform.py` (+66 lines). HTTP 401 now clears in-memory user/role/admin/model caches and the metadata list, then returns the UI to the login gate. While authenticated, the client revalidates on focus, when the tab becomes visible, and every 60 seconds while active; a confirmed identity/role change updates the role-scoped workspace. Transient network errors are not treated as confirmed revocation.
+- Exact-head CI [46385310575](https://github.com/pascalnanousympathie-alt/nanou-cyber-defense-ai/actions/runs/46385310575) on `4f48e907`: **PASS** — Ruff lint, Ruff format, **168 passed / 4 skipped**, ML smoke, and dependency audit. Pytest reported a non-failing `asyncio_default_fixture_loop_scope` deprecation warning.
+- Vercel Preview deployment `dpl_Cc4UaT6N6RUUBVzWUhdEkEeGohA5` is **READY** on the exact PR #19 head. Immutable URL: `https://nanou-cyber-defense-85hrpc1e8-nanou3.vercel.app/`; branch alias: `https://nanou-cyber-defense-ai-git-fix-session-expiry-ui-a16672-nanou3.vercel.app/`. Browser smoke on this exact deployment is **NOT VERIFIED** because Opera Browser Connector calls timed out; do not infer a browser PASS from CI or deployment READY.
+- Exact PR #19 CodeQL/Gitleaks Security run is **NOT RUN**: `.github/workflows/security-scans.yml` currently limits pull-request bases to `main`, `feat/web-platform`, and `fix/admin-password-rotation`; PR #19 is stacked on `feat/auth-google-category-home-20261127`. Parent PR #18's exact-head Security checks passed on `c5e0059`, but that does not scan PR #19's new code. Do not claim exact-head CodeQL/Gitleaks PASS for PR #19.
+- An older Google OAuth `origin_mismatch` tab referenced a different, older Preview origin (`nanou-cyber-defense-9hua5kn9f-nanou3.vercel.app`). It is not evidence that the current PR #19 Preview origin is failing; no OAuth origin, Client ID/Secret, Vercel environment variable or account setting was changed.
+- The Termux checkout remains on `feat/web-platform` at `f2427a2` with the pre-existing dirty tests in `tests/test_store.py` and `tests/test_web_platform.py`; those files were not overwritten, reset, stashed, or pulled. No local project checkout was changed by this GitHub-only patch.
+- No Production database/configuration, secrets, SSO, live roles, user credentials, or sessions were changed. Keep PR #18 and PR #19 Draft/Open pending separate browser acceptance and exact-head security review.
 
 ## Latest diagnostic — browser session mismatch — 2026-11-29
 
