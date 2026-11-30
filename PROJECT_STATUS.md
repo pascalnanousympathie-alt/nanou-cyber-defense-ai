@@ -1,6 +1,18 @@
 # Project Status — Nanou Cyber Defense AI
 
-Last verified: 2026-11-29 (UTC). The newest continuation below supersedes older PR #18 Google/auth/Preview status statements where they conflict; older entries remain historical evidence.
+Last verified: 2026-11-30 (UTC). Latest verification addendum follows; older dated entries remain historical.
+
+## Latest verified continuation — 2026-11-30
+
+- PR #18 remains **OPEN / Draft / mergeable / unmerged** on `feat/auth-google-category-home-20261127`; base `main` is `6e2a71495fa4292f32f5f7cd86886ce16769a249`, current head before this documentation refresh is `c5e0059a92d83263e3bdd5e226de3a006a2df7a7`. No merge or Production deployment was performed.
+- Latest Git-linked Vercel Preview is **READY**: `dpl_AntaeGzZRCRcmaXWQYmPxFrhD9sW`, source SHA `c5e0059a92d83263e3bdd5e226de3a006a2df7a7`, deployment URL `https://nanou-cyber-defense-9hua5kn9f-nanou3.vercel.app/`.
+- Exact-head CI run [46283025588](https://github.com/pascalnanousympathie-alt/nanou-cyber-defense-ai/actions/runs/46283025588) and Security run [46283025591](https://github.com/pascalnanousympathie-alt/nanou-cyber-defense-ai/actions/runs/46283025591) both completed **SUCCESS**.
+- Vercel Preview environment metadata was inspected without decrypting secrets. `NANOU_GOOGLE_CLIENT_ID` is present for Preview on this branch. A protected Vercel fetch of `GET /api/auth/providers` returned HTTP 200 with `google.enabled=true`. An unauthenticated raw curl returning Vercel HTTP 401 is the deployment's SSO gate, not the application's auth endpoint.
+- The Google Cloud Console tab shows the existing Web OAuth client **Nanou Cyber Defense AI** in project `nanou-cyber-ai-preview`. Google returned `origin_mismatch` for the ephemeral deployment origin `https://nanou-cyber-defense-9hua5kn9f-nanou3.vercel.app`. Do **not** whitelist per-deployment ephemeral URLs. The stable branch origin documented for PR #18 is `https://nanou-cyber-defense-ai-git-feat-auth-google-categ-90207d-nanou3.vercel.app`; its presence in Authorized JavaScript origins has not yet been verified or changed. No Google Cloud credential setting was modified.
+- Read-only SQL on isolated Neon Preview project `young-snow-19049684`, branch `br-long-field-bianlzu3`, database `nanou_preview`, role `nanou_preview_app`: one Admin remains `active=true, approved=true`; there are two session rows but **zero unexpired sessions**; latest expiry was `2026-11-30T01:13:58.852Z`; exactly one distinct Google identity is linked. No session hashes, passwords or secrets were read.
+- The session TTL remains the configured **12 hours**. At this verification time the stored sessions have expired, so `authenticated=false` is expected for this browser unless it signs in again. Do not change the TTL or revoke DB sessions to mask this state. The earlier 2026-11-29 same-tab false result while a session row was still unexpired remains a separate historical inconsistency; its cause is not proven.
+- Preview SMTP variables are branch-scoped. The SMTP password is marked sensitive and was not decrypted; its validity and actual mail delivery are **NOT VERIFIED**. Do not claim recovery email delivery until a controlled Preview mail test confirms it.
+- Production database, Production OAuth, Production environment, Vercel SSO, `main`, and PR merge state remain untouched. No secrets were displayed or changed.
 
 ## Latest diagnostic — browser session mismatch — 2026-11-29
 
