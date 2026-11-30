@@ -2,17 +2,32 @@
 
 Last verified: 2026-11-30 (UTC). Latest operational verification follows; older records remain historical evidence.
 
-## Latest operational verification — 2026-11-30
+## Latest operational verification — 2026-11-30 (after production migration preparation)
+
+- PR #18 remains Draft/Open, mergeable and unmerged. Current branch: `feat/auth-google-category-home-20261127`; exact head: `76f1e1dfa1fe8c982e5fb46afc1d1e62c1ab18dc`. Do not merge or deploy Production.
+- New Preview deployment `dpl_GTBq2tTVWpko2g4BsukQgPz4LAdy` is READY on that exact head. Stable branch alias remains `https://nanou-cyber-defense-ai-git-feat-auth-google-categ-90207d-nanou3.vercel.app`. Vercel check is SUCCESS.
+- Exact-head CI run `46394186426` completed SUCCESS: Ruff lint/format, tests, ML smoke, and dependency audit. Exact-head Security run `46394186419` completed SUCCESS: CodeQL Python, CodeQL JavaScript/TypeScript, and Gitleaks.
+- Protected Preview endpoint checks now work through the Vercel access path: `GET /ready` = 200 with PostgreSQL ready; `GET /api/auth/providers` = 200 and `google.enabled=true`; `GET /api/auth/me` = 200 with `authenticated=false`, expected for the unauthenticated browser session; `GET /api/auth/password/forgot` = 405 with `Allow: POST`, confirming the POST endpoint exists. `GET /api/auth/google/status` is protected and returned 401 without a session; this is not evidence of a broken Google provider.
+- Opera Preview login page is readable again. The Google Identity Services iframe and provider-controlled button are rendered, and the signed-in Google account chooser text is visible. No Google button was clicked; owner login/consent and resulting authenticated session remain to be completed by the owner. Do not inspect or copy credentials.
+- Password recovery UI includes the request form and backend POST handler. No real reset email was sent during this verification; delivery remains unverified. Do not trigger a live reset-email test without an explicit, deliberate test action by the owner.
+- Neon Preview remains isolated and ready: `google_identities` and `auth_password_reset_tokens` exist; Preview Admin is active/approved; no Preview DB mutation was needed in this pass.
+- Production read-only schema check still shows `google_identities` and `auth_password_reset_tokens` absent. A separate, idempotent, Production-scoped migration was added to the PR branch at `scripts/migrations/20261130_production_auth_schema.sql`. It uses `nanou_migration_owner`, grants DML only to `nanou_runtime`, and SELECT to `nanou_backup`. This is a reviewed candidate only: it has NOT been executed. Production DB, secrets, OAuth, SSO, roles, and deployment remain unchanged.
+- Earlier Preview share-link fetch attempts returned 401 after redirect; after the latest deployment reached READY, Vercel protected fetch succeeded for the readiness/provider/session/forgot-password GET checks. Preserve Vercel SSO.
+- Remaining Preview acceptance: owner completes Google sign-in/consent; verify same-tab `/api/auth/me` authenticated true and `/api/auth/google/status` available/linked; verify logout/re-login and Admin approval flow. Password reset email delivery still needs a controlled test.
+- Remaining Production gates: verified current backup/restore and second offline recovery-key copy; migration role/ownership review and migration dry-run on an isolated restored copy; runtime/backup grants verification; account acceptance and operational monitoring. Do not promote until all gates pass and owner explicitly approves.
+
+## Previous operational verification — 2026-11-30 (superseded)
 
 - PR #18 remains Draft/Open, mergeable and unmerged. Work only on `feat/auth-google-category-home-20261127`; application/docs head observed before this note: `c5e0059a92d83263e3bdd5e226de3a006a2df7a7`. Do not merge or deploy Production.
 - Preview deployment `dpl_AntaeGzZRCRcmaXWQYmPxFrhD9sW` is READY on that exact SHA. CI `46283025588` and Security `46283025591` completed SUCCESS.
 - Preview Vercel inventory (decrypt=false) confirms `NANOU_GOOGLE_CLIENT_ID` exists for this branch; protected fetch of `/api/auth/providers` returned `google.enabled=true`. Preserve Vercel SSO; raw unauthenticated curl 401 is its protection layer and must not be mistaken for app auth failure.
-- Google OAuth origin blocker: Google error details identify the ephemeral origin `https://nanou-cyber-defense-9hua5kn9f-nanou3.vercel.app` as `origin_mismatch`. Never add an ephemeral deployment URL as the permanent allowlist. Inspect the existing Web OAuth client in GCP project `nanou-cyber-ai-preview`, then ensure the stable branch origin `https://nanou-cyber-defense-ai-git-feat-auth-google-categ-90207d-nanou3.vercel.app` is listed under Authorized JavaScript origins. This setting has not yet been saved or independently verified. Keep Production origin/client separate.
+- Google OAuth origin blocker: Google error details identify the ephemeral origin `https://nanou-cyber-defense-9hua5kn9f-nanou3.vercel.app` as `origin_mismatch`. Never add an ephemeral deployment URL as the permanent allowlist. Inspect the existing Web OAuth client in GCP project `nanou-cyber-ai-preview`, then ensure the stable branch origin `https://nanou-cyber-defense-ai-git-feat-auth-google-categ-90207d-nanou3.vercel.app` is listed under Authorized JavaScript origins. The owner subsequently confirmed that both previously discussed origin URLs were already saved. Do not ask to re-add either URL; keep Production origin/client separate.
 - Neon Preview read-only verification: project `young-snow-19049684`, branch `br-long-field-bianlzu3`, database `nanou_preview`. Admin is still active and approved; 2 session rows exist, 0 are unexpired; latest expiry `2026-11-30T01:13:58.852Z`; 1 distinct Google identity is linked. Current `authenticated=false` is consistent with the expired 12-hour sessions. Do not change TTL, reset passwords, re-link Google, or mutate sessions without evidence and need.
 - The earlier `/api/auth/me` false observation on 2026-11-29 while a row was still unexpired is not fully explained. Keep it as a historical discrepancy, not a current root-cause assertion.
 - SMTP Preview env keys are branch-scoped, but the sensitive SMTP password was not decrypted. Recovery-email delivery is not proven. Do not send a real reset email until a deliberate Preview smoke test is arranged.
 - Acceptance after the GCP origin change: use the stable branch alias (not an ephemeral deployment URL), perform Google sign-in, verify same-tab `/api/auth/me` gives `authenticated=true`, then `/api/auth/google/status` gives `available=true, linked=true`. Verify logout and re-login after the session is established.
 - No Production DB, secrets, OAuth configuration, SSO, roles, or deployment changed in this verification.
+
 
 ## Latest diagnostic — Preview browser session mismatch — 2026-11-29
 
