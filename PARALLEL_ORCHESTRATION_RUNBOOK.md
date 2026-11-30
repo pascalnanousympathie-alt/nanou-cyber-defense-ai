@@ -1,6 +1,18 @@
 # Parallel Orchestration Runbook — Nanou Cyber Defense AI
 
-Last verified: 2026-11-29 (UTC). This latest diagnostic supersedes earlier Preview session-status statements; older records remain historical evidence.
+Last verified: 2026-11-30 (UTC). Latest operational verification follows; older records remain historical evidence.
+
+## Latest operational verification — 2026-11-30
+
+- PR #18 remains Draft/Open, mergeable and unmerged. Work only on `feat/auth-google-category-home-20261127`; application/docs head observed before this note: `c5e0059a92d83263e3bdd5e226de3a006a2df7a7`. Do not merge or deploy Production.
+- Preview deployment `dpl_AntaeGzZRCRcmaXWQYmPxFrhD9sW` is READY on that exact SHA. CI `46283025588` and Security `46283025591` completed SUCCESS.
+- Preview Vercel inventory (decrypt=false) confirms `NANOU_GOOGLE_CLIENT_ID` exists for this branch; protected fetch of `/api/auth/providers` returned `google.enabled=true`. Preserve Vercel SSO; raw unauthenticated curl 401 is its protection layer and must not be mistaken for app auth failure.
+- Google OAuth origin blocker: Google error details identify the ephemeral origin `https://nanou-cyber-defense-9hua5kn9f-nanou3.vercel.app` as `origin_mismatch`. Never add an ephemeral deployment URL as the permanent allowlist. Inspect the existing Web OAuth client in GCP project `nanou-cyber-ai-preview`, then ensure the stable branch origin `https://nanou-cyber-defense-ai-git-feat-auth-google-categ-90207d-nanou3.vercel.app` is listed under Authorized JavaScript origins. This setting has not yet been saved or independently verified. Keep Production origin/client separate.
+- Neon Preview read-only verification: project `young-snow-19049684`, branch `br-long-field-bianlzu3`, database `nanou_preview`. Admin is still active and approved; 2 session rows exist, 0 are unexpired; latest expiry `2026-11-30T01:13:58.852Z`; 1 distinct Google identity is linked. Current `authenticated=false` is consistent with the expired 12-hour sessions. Do not change TTL, reset passwords, re-link Google, or mutate sessions without evidence and need.
+- The earlier `/api/auth/me` false observation on 2026-11-29 while a row was still unexpired is not fully explained. Keep it as a historical discrepancy, not a current root-cause assertion.
+- SMTP Preview env keys are branch-scoped, but the sensitive SMTP password was not decrypted. Recovery-email delivery is not proven. Do not send a real reset email until a deliberate Preview smoke test is arranged.
+- Acceptance after the GCP origin change: use the stable branch alias (not an ephemeral deployment URL), perform Google sign-in, verify same-tab `/api/auth/me` gives `authenticated=true`, then `/api/auth/google/status` gives `available=true, linked=true`. Verify logout and re-login after the session is established.
+- No Production DB, secrets, OAuth configuration, SSO, roles, or deployment changed in this verification.
 
 ## Latest diagnostic — Preview browser session mismatch — 2026-11-29
 
