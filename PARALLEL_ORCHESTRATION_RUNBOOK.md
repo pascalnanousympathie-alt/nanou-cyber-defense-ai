@@ -4,10 +4,10 @@ Last verified: 2026-11-30 (UTC). Latest operational verification follows; older 
 
 ## Latest continuation — 2026-11-30 (PR #18 latest head and migration rehearsal)
 
-- PR #18 remains OPEN / Draft / mergeable / unmerged. Branch: `feat/auth-google-category-home-20261127`. Latest docs-only HEAD checked: `bd1e4209fc811fe1ea45afdcdac5a0b8d3b6315c`; latest application-code HEAD remains `76f1e1dfa1fe8c982e5fb46afc1d1e62c1ab18dc`. Do not merge or promote Production.
-- Exact latest-head CI run `46394639002` completed SUCCESS: dependency-audit, ml-smoke, and test jobs; the test job's Ruff lint, Ruff format and pytest steps all succeeded.
-- Exact latest-head Security run `46394639099` completed SUCCESS: Gitleaks history scan, CodeQL Python and CodeQL JavaScript/TypeScript.
-- Vercel Preview deployment `dpl_GUrEsK3USeYxQEFxnf33NcF8dCUP` is READY on exact docs-only HEAD `bd1e4209`. The stable branch alias remains `https://nanou-cyber-defense-ai-git-feat-auth-google-categ-90207d-nanou3.vercel.app`.
+- PR #18 remains OPEN / Draft / mergeable / unmerged. Branch: `feat/auth-google-category-home-20261127`. Latest docs-only HEAD checked: `672af6a91c18b4497437ac7be6bd7947211105d2`; latest application-code HEAD remains `76f1e1dfa1fe8c982e5fb46afc1d1e62c1ab18dc`. Do not merge or promote Production.
+- Exact latest-head CI run `46396685792` completed SUCCESS: dependency-audit, ml-smoke, and test jobs; the test job's Ruff lint, Ruff format and pytest steps all succeeded.
+- Exact latest-head Security run `46396685799` completed SUCCESS: Gitleaks history scan, CodeQL Python and CodeQL JavaScript/TypeScript.
+- Vercel Preview deployment `dpl_CpDYRPttXRphPQt4HNg2n9FAAeyB` is READY on exact docs-only HEAD `672af6a9`. The stable branch alias remains `https://nanou-cyber-defense-ai-git-feat-auth-google-categ-90207d-nanou3.vercel.app`.
 - Connected Opera read-only check on Preview `GET /ready` returned `{"status":"ready","database":"postgresql"}`; `GET /api/auth/providers` returned `google.enabled=true`; the current `/api/auth/me` browser context returned `authenticated=false`. The Google Identity Services iframe/button is rendered and the account chooser text is visible. No button was clicked and no user consent was performed.
 - Direct external fetch of the stable Preview alias returned Vercel `login_required`; this is the hosting SSO gate and does not establish an application runtime failure. Preserve Vercel SSO.
 - Do not add or re-save OAuth origins. The owner already confirmed both previously provided origins are saved. No OAuth settings were changed in this continuation.
