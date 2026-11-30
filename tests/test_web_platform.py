@@ -481,6 +481,7 @@ def test_email_password_recovery_ui_is_served() -> None:
     assert "history.replaceState" in script.text
     assert "passwordResetToken" in script.text
 
+
 def test_expired_sessions_hide_cached_workspace_and_revalidate_on_focus() -> None:
     with TestClient(app) as client:
         response = client.get("/assets/app.js")
