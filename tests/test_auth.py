@@ -1265,10 +1265,12 @@ def test_preview_auth_session_diagnostic_logs_only_boolean_state(
         anonymous = client.get("/api/auth/me")
         assert anonymous.status_code == 200
         assert anonymous.json()["authenticated"] is False
-        assert capsys.readouterr().out.strip() == (
-            "auth_session_diagnostic cookie_received=false "
-            "session_valid=false lookup_error=false"
-        )
+        assert capsys.readouterr().out.strip().split() == [
+            "auth_session_diagnostic",
+            "cookie_received=false",
+            "session_valid=false",
+            "lookup_error=false",
+        ]
 
         csrf = _csrf(client)
         bootstrap = client.post(
@@ -1289,10 +1291,12 @@ def test_preview_auth_session_diagnostic_logs_only_boolean_state(
         assert authenticated.status_code == 200
         assert authenticated.json()["authenticated"] is True
         valid_log = capsys.readouterr().out.strip()
-        assert valid_log == (
-            "auth_session_diagnostic cookie_received=true "
-            "session_valid=true lookup_error=false"
-        )
+        assert valid_log.split() == [
+            "auth_session_diagnostic",
+            "cookie_received=true",
+            "session_valid=true",
+            "lookup_error=false",
+        ]
         assert session_cookie not in valid_log
         assert "diagnostic-admin@example.test" not in valid_log
 
@@ -1303,10 +1307,12 @@ def test_preview_auth_session_diagnostic_logs_only_boolean_state(
         failed = client.get("/api/auth/me")
         assert failed.status_code == 500
         error_log = capsys.readouterr().out.strip()
-        assert error_log == (
-            "auth_session_diagnostic cookie_received=true "
-            "session_valid=false lookup_error=true"
-        )
+        assert error_log.split() == [
+            "auth_session_diagnostic",
+            "cookie_received=true",
+            "session_valid=false",
+            "lookup_error=true",
+        ]
         assert session_cookie not in error_log
         assert "diagnostic-must-not-log-this-exception" not in error_log
 
