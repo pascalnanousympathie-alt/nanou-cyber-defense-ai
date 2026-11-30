@@ -1244,3 +1244,83 @@ def test_password_reset_requires_email_delivery_configuration(monkeypatch, tmp_p
 
     assert response.status_code == 503
     assert "récupération par e-mail" in response.json()["detail"]
+
+
+
+def test_preview_auth_session_diagnostic_logs_only_boolean_state(monkeypatch, tmp_path, capsys) -> None:
+    import nanou_cyber_ai.api as api_module
+
+    monkeypatch.setenv("VERCEL_ENV", "preview")
+    monkeypatch.setattr(settings, "database_url", None)
+    monkeypatch.setattr(settings, "runtime_database_url", None)
+    monkeypatch.setattr(settings, "data_dir", tmp_path)
+    monkeypatch.setattr(
+        settings,
+        "bootstrap_token",
+        SecretStr("test-bootstrap-token-long-enough-1234567890"),
+    )
+
+    with TestClient(app, raise_server_exceptions=False) as client:
+        anonymous = client.get("/api/auth/me")
+        assert anonymous.status_code == 200
+        assert anonymous.json()["authenticated"] is False
+        assert capsys.readouterr().out.strip() == (
+            "auth_session_diagnostic cookie_received=false "
+            "session_valid=false lookup_error=false"
+        )
+
+        csrf = _csrf(client)
+        bootstrap = client.post(
+            "/api/auth/bootstrap",
+            headers={"X-CSRF-Token": csrf},
+            json={
+                "email": "diagnostic-admin@example.test",
+                "display_name": "Diagnostic Admin",
+                "password": "Diagnostic-Admin-Password-42!",
+                "bootstrap_token": "test-bootstrap-token-long-enough-1234567890",
+            },
+        )
+        assert bootstrap.status_code == 200
+        session_cookie = client.cookies.get(settings.session_cookie_name)
+        assert session_cookie
+
+        authenticated = client.get("/api/auth/me")
+        assert authenticated.status_code == 200
+        assert authenticated.json()["authenticated"] is True
+        valid_log = capsys.readouterr().out.strip()
+        assert valid_log == (
+            "auth_session_diagnostic cookie_received=true "
+            "session_valid=true lookup_error=false"
+        )
+        assert session_cookie not in valid_log
+        assert "diagnostic-admin@example.test" not in valid_log
+
+        def fail_session_lookup(_request):
+            raise RuntimeError("diagnostic-must-not-log-this-exception")
+
+        monkeypatch.setattr(api_module, "_current_user", fail_session_lookup)
+        failed = client.get("/api/auth/me")
+        assert failed.status_code == 500
+        error_log = capsys.readouterr().out.strip()
+        assert error_log == (
+            "auth_session_diagnostic cookie_received=true "
+            "session_valid=false lookup_error=true"
+        )
+        assert session_cookie not in error_log
+        assert "diagnostic-must-not-log-this-exception" not in error_log
+
+
+def test_preview_auth_session_diagnostic_is_disabled_outside_preview(
+    monkeypatch, tmp_path, capsys
+) -> None:
+    monkeypatch.setenv("VERCEL_ENV", "production")
+    monkeypatch.setattr(settings, "database_url", None)
+    monkeypatch.setattr(settings, "runtime_database_url", None)
+    monkeypatch.setattr(settings, "data_dir", tmp_path)
+
+    with TestClient(app) as client:
+        response = client.get("/api/auth/me")
+
+    assert response.status_code == 200
+    assert response.json()["authenticated"] is False
+    assert capsys.readouterr().out == ""

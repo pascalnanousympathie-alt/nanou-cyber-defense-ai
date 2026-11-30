@@ -619,10 +619,43 @@ async def get_csrf_token(request: Request, response: Response) -> dict[str, str]
     return {"csrf_token": token}
 
 
+def _emit_preview_auth_session_diagnostic(
+    *,
+    cookie_received: bool,
+    session_valid: bool,
+    lookup_error: bool,
+) -> None:
+    """Emit boolean-only auth diagnostics on Preview; never log cookie or identity data."""
+    if os.getenv("VERCEL_ENV") != "preview":
+        return
+    print(
+        "auth_session_diagnostic "
+        f"cookie_received={str(cookie_received).lower()} "
+        f"session_valid={str(session_valid).lower()} "
+        f"lookup_error={str(lookup_error).lower()}",
+        flush=True,
+    )
+
+
 @app.get("/api/auth/me")
 async def auth_me(request: Request) -> dict:
+    cookie_received = bool(request.cookies.get(settings.session_cookie_name))
+    try:
+        user = _current_user(request)
+    except Exception:
+        _emit_preview_auth_session_diagnostic(
+            cookie_received=cookie_received,
+            session_valid=False,
+            lookup_error=True,
+        )
+        raise
+
+    _emit_preview_auth_session_diagnostic(
+        cookie_received=cookie_received,
+        session_valid=user is not None,
+        lookup_error=False,
+    )
     store = get_auth_store()
-    user = _current_user(request)
     return {
         "authenticated": user is not None,
         "user": user,
