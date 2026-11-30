@@ -1246,8 +1246,9 @@ def test_password_reset_requires_email_delivery_configuration(monkeypatch, tmp_p
     assert "récupération par e-mail" in response.json()["detail"]
 
 
-
-def test_preview_auth_session_diagnostic_logs_only_boolean_state(monkeypatch, tmp_path, capsys) -> None:
+def test_preview_auth_session_diagnostic_logs_only_boolean_state(
+    monkeypatch, tmp_path, capsys
+) -> None:
     import nanou_cyber_ai.api as api_module
 
     monkeypatch.setenv("VERCEL_ENV", "preview")
