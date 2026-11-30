@@ -20,7 +20,7 @@ Last verified: 2026-11-30 (UTC). Latest operational verification follows; older 
 
 ## Previous operational verification — 2026-11-30 (after production migration preparation)
 
-## Latest operational verification — 2026-11-30 (after production migration preparation)
+## Previous operational verification — 2026-11-30 (app-code HEAD 76f1e1d; superseded by later docs-only commits)
 
 - PR #18 remains Draft/Open, mergeable and unmerged. Current branch: `feat/auth-google-category-home-20261127`; exact head: `76f1e1dfa1fe8c982e5fb46afc1d1e62c1ab18dc`. Do not merge or deploy Production.
 - New Preview deployment `dpl_GTBq2tTVWpko2g4BsukQgPz4LAdy` is READY on that exact head. Stable branch alias remains `https://nanou-cyber-defense-ai-git-feat-auth-google-categ-90207d-nanou3.vercel.app`. Vercel check is SUCCESS.
