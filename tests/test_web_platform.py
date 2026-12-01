@@ -4,7 +4,6 @@ from fastapi.testclient import TestClient
 from nanou_cyber_ai.api import app
 
 
-
 def test_expired_sessions_clear_cached_workspace_and_revalidate() -> None:
     with TestClient(app) as client:
         response = client.get("/assets/app.js")
