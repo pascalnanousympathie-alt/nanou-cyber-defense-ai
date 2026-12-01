@@ -7,7 +7,7 @@ import uuid
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
-from sqlalchemy import case, delete, func, insert, or_, select, update
+from sqlalchemy import case, delete, func, insert, inspect, or_, select, update
 from sqlalchemy.exc import IntegrityError
 
 from nanou_cyber_ai.storage.database import (
@@ -15,6 +15,8 @@ from nanou_cyber_ai.storage.database import (
     api_keys,
     audit_events,
     auth_attempts,
+    google_identities,
+    password_reset_tokens,
     platform_state,
     sessions,
     users,
@@ -250,6 +252,119 @@ class AuthStore:
         result["password_hash"] = row["password_hash"]
         return result
 
+    def google_identity_storage_available(self) -> bool:
+        schema = "public" if self.database.mode == "postgresql" else None
+        return inspect(self.database.engine).has_table("google_identities", schema=schema)
+
+    def get_user_by_google_subject(self, subject: str) -> dict[str, Any] | None:
+        identity_join = google_identities.join(
+            users,
+            google_identities.c.user_id == users.c.id,
+        )
+        with self.database.engine.connect() as connection:
+            row = (
+                connection.execute(
+                    select(users)
+                    .select_from(identity_join)
+                    .where(google_identities.c.google_subject == subject)
+                )
+                .mappings()
+                .first()
+            )
+        return public_user(row) if row is not None else None
+
+    def has_google_identity(self, user_id: str) -> bool:
+        with self.database.engine.connect() as connection:
+            subject = connection.execute(
+                select(google_identities.c.google_subject).where(
+                    google_identities.c.user_id == user_id
+                )
+            ).first()
+        return subject is not None
+
+    def register_google(
+        self,
+        *,
+        subject: str,
+        email: str,
+        display_name: str,
+        password_hash: str,
+        request_id: str | None,
+        ip_digest: str | None,
+    ) -> dict[str, Any]:
+        user_id = uuid.uuid4().hex
+        now = datetime.now(UTC)
+        try:
+            with self.database.engine.begin() as connection:
+                connection.execute(
+                    insert(users).values(
+                        id=user_id,
+                        email=email,
+                        display_name=display_name,
+                        password_hash=password_hash,
+                        role="viewer",
+                        is_approved=False,
+                        is_active=False,
+                        created_at=now,
+                        updated_at=now,
+                    )
+                )
+                connection.execute(
+                    insert(google_identities).values(
+                        google_subject=subject,
+                        user_id=user_id,
+                        email_at_link=email,
+                        created_at=now,
+                    )
+                )
+                self._audit(
+                    connection,
+                    actor_user_id=user_id,
+                    action="auth.google_register",
+                    target_type="user",
+                    target_id=user_id,
+                    outcome="pending",
+                    request_id=request_id,
+                    ip_digest=ip_digest,
+                )
+                row = (
+                    connection.execute(select(users).where(users.c.id == user_id)).mappings().one()
+                )
+        except IntegrityError as exc:
+            raise ValueError(
+                "The Google identity or email is already linked to an account."
+            ) from exc
+        return public_user(row)
+
+    def link_google_identity(self, *, user_id: str, subject: str, email: str) -> None:
+        try:
+            with self.database.engine.begin() as connection:
+                existing = connection.execute(
+                    select(google_identities.c.user_id).where(
+                        google_identities.c.google_subject == subject
+                    )
+                ).scalar_one_or_none()
+                if existing is not None and existing != user_id:
+                    raise ValueError("This Google account is already linked to another account.")
+                linked = connection.execute(
+                    select(google_identities.c.google_subject).where(
+                        google_identities.c.user_id == user_id
+                    )
+                ).scalar_one_or_none()
+                if linked is not None and linked != subject:
+                    raise ValueError("A different Google account is already linked.")
+                if existing == subject and linked == subject:
+                    return
+                connection.execute(
+                    insert(google_identities).values(
+                        google_subject=subject,
+                        user_id=user_id,
+                        email_at_link=email,
+                    )
+                )
+        except IntegrityError as exc:
+            raise ValueError("This Google identity is already linked.") from exc
+
     def create_session(
         self,
         *,
@@ -338,6 +453,9 @@ class AuthStore:
                 )
                 .values(revoked_at=now)
             )
+            connection.execute(
+                delete(password_reset_tokens).where(password_reset_tokens.c.user_id == user_id)
+            )
             self._audit(
                 connection,
                 actor_user_id=user_id,
@@ -349,6 +467,97 @@ class AuthStore:
                 ip_digest=ip_digest,
             )
         return True
+
+    def create_password_reset_token(
+        self,
+        *,
+        user_id: str,
+        token_hash: str,
+        expires_at: datetime,
+    ) -> None:
+        now = datetime.now(UTC)
+        with self.database.engine.begin() as connection:
+            connection.execute(
+                delete(password_reset_tokens).where(password_reset_tokens.c.user_id == user_id)
+            )
+            connection.execute(
+                insert(password_reset_tokens).values(
+                    id=uuid.uuid4().hex,
+                    user_id=user_id,
+                    token_hash=token_hash,
+                    created_at=now,
+                    expires_at=expires_at,
+                    used_at=None,
+                )
+            )
+
+    def revoke_password_reset_token(self, token_hash: str) -> None:
+        with self.database.engine.begin() as connection:
+            connection.execute(
+                delete(password_reset_tokens).where(
+                    password_reset_tokens.c.token_hash == token_hash
+                )
+            )
+
+    def reset_password_with_token(
+        self,
+        *,
+        token_hash: str,
+        password_hash: str,
+        request_id: str | None,
+        ip_digest: str | None,
+    ) -> str | None:
+        now = datetime.now(UTC)
+        with self.database.engine.begin() as connection:
+            statement = (
+                select(password_reset_tokens.c.id, password_reset_tokens.c.user_id)
+                .select_from(
+                    password_reset_tokens.join(users, password_reset_tokens.c.user_id == users.c.id)
+                )
+                .where(
+                    password_reset_tokens.c.token_hash == token_hash,
+                    password_reset_tokens.c.used_at.is_(None),
+                    password_reset_tokens.c.expires_at > now,
+                    users.c.is_active.is_(True),
+                    users.c.is_approved.is_(True),
+                )
+                .with_for_update()
+            )
+            token_row = connection.execute(statement).mappings().first()
+            if token_row is None:
+                return None
+            user_id = token_row["user_id"]
+            connection.execute(
+                update(users)
+                .where(users.c.id == user_id)
+                .values(password_hash=password_hash, updated_at=now)
+            )
+            connection.execute(
+                update(password_reset_tokens)
+                .where(password_reset_tokens.c.user_id == user_id)
+                .values(used_at=now)
+            )
+            connection.execute(delete(sessions).where(sessions.c.user_id == user_id))
+            connection.execute(
+                update(api_keys)
+                .where(
+                    api_keys.c.owner_user_id == user_id,
+                    api_keys.c.scopes.in_([_ADMIN_PAIRING_SCOPE, _ADMIN_BRIDGE_SCOPE]),
+                    api_keys.c.revoked_at.is_(None),
+                )
+                .values(revoked_at=now)
+            )
+            self._audit(
+                connection,
+                actor_user_id=user_id,
+                action="auth.password.reset",
+                target_type="user",
+                target_id=user_id,
+                outcome="success",
+                request_id=request_id,
+                ip_digest=ip_digest,
+            )
+        return user_id
 
     def list_users(self, limit: int = 200) -> list[dict[str, Any]]:
         with self.database.engine.connect() as connection:

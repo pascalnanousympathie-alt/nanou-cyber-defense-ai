@@ -875,3 +875,459 @@ def test_admin_bridge_is_revoked_when_owner_role_or_active_state_changes(tmp_pat
     assert demoted["role"] == "viewer"
     assert store.get_admin_bridge_principal(bridge_hash) is None
     database.close()
+
+
+def test_google_id_token_transport_imports() -> None:
+    from google.auth.transport.requests import Request
+    from google.oauth2 import id_token
+
+    assert Request is not None
+    assert callable(id_token.verify_oauth2_token)
+
+
+def test_google_provider_disabled_without_client_id(monkeypatch, tmp_path) -> None:
+    monkeypatch.setattr(settings, "database_url", None)
+    monkeypatch.setattr(settings, "data_dir", tmp_path)
+    monkeypatch.setattr(settings, "google_client_id", None)
+
+    with TestClient(app) as client:
+        response = client.get("/api/auth/providers")
+
+    assert response.status_code == 200
+    assert response.json() == {
+        "google": {
+            "enabled": False,
+            "client_id": None,
+            "reason": "client_id_missing",
+        }
+    }
+
+
+def test_google_signup_creates_pending_viewer_then_approved_user_can_sign_in(
+    monkeypatch, tmp_path
+) -> None:
+    import nanou_cyber_ai.api as api_module
+
+    monkeypatch.setattr(settings, "database_url", None)
+    monkeypatch.setattr(settings, "data_dir", tmp_path)
+    monkeypatch.setattr(settings, "auth_attempts_per_window", 50)
+    monkeypatch.setattr(
+        settings,
+        "google_client_id",
+        "test-web-client.apps.googleusercontent.com",
+    )
+    monkeypatch.setattr(
+        settings,
+        "bootstrap_token",
+        SecretStr("test-bootstrap-token-long-enough-1234567890"),
+    )
+    monkeypatch.setattr(
+        api_module,
+        "_verify_google_identity",
+        lambda credential: {
+            "subject": "google-subject-123456789",
+            "email": "google-user@example.test",
+            "display_name": "Google Example User",
+        },
+    )
+
+    with TestClient(app) as admin_client:
+        admin_csrf = _csrf(admin_client)
+        bootstrap = admin_client.post(
+            "/api/auth/bootstrap",
+            headers={"X-CSRF-Token": admin_csrf},
+            json={
+                "email": "admin@example.test",
+                "display_name": "First Admin",
+                "password": "Correct-Horse-Battery-42!",
+                "bootstrap_token": "test-bootstrap-token-long-enough-1234567890",
+            },
+        )
+        assert bootstrap.status_code == 200
+        google_user = admin_client.get("/api/auth/providers")
+        assert google_user.json()["google"]["enabled"] is True
+
+        with TestClient(app) as google_client:
+            google_csrf = _csrf(google_client)
+            registration = google_client.post(
+                "/api/auth/google",
+                headers={"X-CSRF-Token": google_csrf},
+                json={"credential": "signed-google-id-token-for-test-only"},
+            )
+            assert registration.status_code == 202
+            assert registration.json()["pending_approval"] is True
+            assert registration.json()["user"]["role"] == "viewer"
+            assert registration.json()["user"]["is_approved"] is False
+            assert google_client.get("/api/auth/me").json()["authenticated"] is False
+
+            approval = admin_client.patch(
+                f"/api/admin/users/{registration.json()['user']['id']}",
+                headers={"X-CSRF-Token": admin_csrf},
+                json={"role": "analyst", "is_active": True},
+            )
+            assert approval.status_code == 200
+
+            login = google_client.post(
+                "/api/auth/google",
+                headers={"X-CSRF-Token": google_csrf},
+                json={"credential": "signed-google-id-token-for-test-only"},
+            )
+            assert login.status_code == 200
+            assert login.json()["authenticated"] is True
+            assert login.json()["user"]["role"] == "analyst"
+            assert google_client.get("/api/auth/me").json()["authenticated"] is True
+
+
+def test_google_signin_rejects_unverified_identity(monkeypatch, tmp_path) -> None:
+    from fastapi import HTTPException
+
+    import nanou_cyber_ai.api as api_module
+
+    monkeypatch.setattr(settings, "database_url", None)
+    monkeypatch.setattr(settings, "data_dir", tmp_path)
+    monkeypatch.setattr(
+        settings,
+        "google_client_id",
+        "test-web-client.apps.googleusercontent.com",
+    )
+
+    def reject_unverified(_credential: str) -> dict[str, str]:
+        raise HTTPException(status_code=401, detail="Google account identity is not verified.")
+
+    monkeypatch.setattr(api_module, "_verify_google_identity", reject_unverified)
+    with TestClient(app) as client:
+        csrf = _csrf(client)
+        response = client.post(
+            "/api/auth/google",
+            headers={"X-CSRF-Token": csrf},
+            json={"credential": "invalid-or-unverified-google-token"},
+        )
+
+    assert response.status_code == 401
+
+
+def test_existing_password_account_requires_explicit_google_link(monkeypatch, tmp_path) -> None:
+    import nanou_cyber_ai.api as api_module
+
+    monkeypatch.setattr(settings, "database_url", None)
+    monkeypatch.setattr(settings, "data_dir", tmp_path)
+    monkeypatch.setattr(settings, "auth_attempts_per_window", 50)
+    monkeypatch.setattr(
+        settings,
+        "google_client_id",
+        "test-web-client.apps.googleusercontent.com",
+    )
+    monkeypatch.setattr(
+        settings,
+        "bootstrap_token",
+        SecretStr("test-bootstrap-token-long-enough-1234567890"),
+    )
+    monkeypatch.setattr(
+        api_module,
+        "_verify_google_identity",
+        lambda credential: {
+            "subject": "google-subject-for-link-test",
+            "email": "existing-user@example.test",
+            "display_name": "Existing User",
+        },
+    )
+
+    with TestClient(app) as admin_client:
+        admin_csrf = _csrf(admin_client)
+        bootstrap = admin_client.post(
+            "/api/auth/bootstrap",
+            headers={"X-CSRF-Token": admin_csrf},
+            json={
+                "email": "admin@example.test",
+                "display_name": "First Admin",
+                "password": "Correct-Horse-Battery-42!",
+                "bootstrap_token": "test-bootstrap-token-long-enough-1234567890",
+            },
+        )
+        assert bootstrap.status_code == 200
+        registration = admin_client.post(
+            "/api/auth/register",
+            headers={"X-CSRF-Token": admin_csrf},
+            json={
+                "email": "existing-user@example.test",
+                "display_name": "Existing User",
+                "password": "Existing-Password-42!",
+            },
+        )
+        assert registration.status_code == 202
+        user_id = registration.json()["user"]["id"]
+        approval = admin_client.patch(
+            f"/api/admin/users/{user_id}",
+            headers={"X-CSRF-Token": admin_csrf},
+            json={"role": "viewer", "is_active": True},
+        )
+        assert approval.status_code == 200
+
+        with TestClient(app) as google_client:
+            google_csrf = _csrf(google_client)
+            unlinked_login = google_client.post(
+                "/api/auth/google",
+                headers={"X-CSRF-Token": google_csrf},
+                json={"credential": "verified-google-token-for-link-test"},
+            )
+            assert unlinked_login.status_code == 409
+            assert "link Google" in unlinked_login.json()["detail"]
+
+        with TestClient(app) as password_client:
+            password_csrf = _csrf(password_client)
+            password_login = password_client.post(
+                "/api/auth/login",
+                headers={"X-CSRF-Token": password_csrf},
+                json={
+                    "email": "existing-user@example.test",
+                    "password": "Existing-Password-42!",
+                },
+            )
+            assert password_login.status_code == 200
+            status_before = password_client.get("/api/auth/google/status")
+            assert status_before.status_code == 200
+            assert status_before.json()["linked"] is False
+            link = password_client.post(
+                "/api/auth/google/link",
+                headers={"X-CSRF-Token": password_csrf},
+                json={"credential": "verified-google-token-for-link-test"},
+            )
+            assert link.status_code == 200
+            assert link.json()["linked"] is True
+            status_after = password_client.get("/api/auth/google/status")
+            assert status_after.status_code == 200
+            assert status_after.json()["linked"] is True
+
+        with TestClient(app) as linked_google_client:
+            linked_csrf = _csrf(linked_google_client)
+            linked_login = linked_google_client.post(
+                "/api/auth/google",
+                headers={"X-CSRF-Token": linked_csrf},
+                json={"credential": "verified-google-token-for-link-test"},
+            )
+            assert linked_login.status_code == 200
+            assert linked_login.json()["user"]["id"] == user_id
+            assert linked_login.json()["user"]["role"] == "viewer"
+
+
+def test_google_provider_waits_for_optional_postgres_identity_migration(
+    monkeypatch, tmp_path
+) -> None:
+    from nanou_cyber_ai.storage.auth import AuthStore
+
+    monkeypatch.setattr(settings, "database_url", None)
+    monkeypatch.setattr(settings, "data_dir", tmp_path)
+    monkeypatch.setattr(
+        settings,
+        "google_client_id",
+        "test-web-client.apps.googleusercontent.com",
+    )
+    monkeypatch.setattr(AuthStore, "google_identity_storage_available", lambda _self: False)
+
+    with TestClient(app) as client:
+        providers = client.get("/api/auth/providers")
+
+    assert providers.status_code == 200
+    assert providers.json()["google"]["enabled"] is False
+    assert providers.json()["google"]["reason"] == "identity_storage_migration_required"
+
+
+def test_email_password_reset_is_single_use_and_revokes_old_sessions(monkeypatch, tmp_path) -> None:
+    import nanou_cyber_ai.api as api_module
+
+    monkeypatch.setattr(settings, "database_url", None)
+    monkeypatch.setattr(settings, "data_dir", tmp_path)
+    monkeypatch.setattr(settings, "auth_attempts_per_window", 50)
+    monkeypatch.setattr(
+        settings,
+        "bootstrap_token",
+        SecretStr("test-bootstrap-token-long-enough-1234567890"),
+    )
+    monkeypatch.setattr(api_module, "password_reset_email_configured", lambda: True)
+    delivered: dict[str, str] = {}
+
+    def capture_email(*, recipient: str, token: str) -> None:
+        delivered["recipient"] = recipient
+        delivered["token"] = token
+
+    monkeypatch.setattr(api_module, "send_password_reset_email", capture_email)
+    old_password = "Before-Reset-Password-42!"
+    new_password = "After-Reset-Password-84!"
+
+    with TestClient(app) as client:
+        csrf = _csrf(client)
+        bootstrap = client.post(
+            "/api/auth/bootstrap",
+            headers={"X-CSRF-Token": csrf},
+            json={
+                "email": "reset-admin@example.test",
+                "display_name": "Reset Admin",
+                "password": old_password,
+                "bootstrap_token": "test-bootstrap-token-long-enough-1234567890",
+            },
+        )
+        assert bootstrap.status_code == 200
+        old_session = client.cookies.get(settings.session_cookie_name)
+        assert old_session
+
+        request_reset = client.post(
+            "/api/auth/password/forgot",
+            headers={"X-CSRF-Token": csrf},
+            json={"email": "reset-admin@example.test"},
+        )
+        assert request_reset.status_code == 202
+        assert "reset-admin@example.test" not in request_reset.text
+        assert "token" not in request_reset.text.lower()
+        assert delivered["recipient"] == "reset-admin@example.test"
+        reset_token = delivered["token"]
+
+        unknown_email = client.post(
+            "/api/auth/password/forgot",
+            headers={"X-CSRF-Token": csrf},
+            json={"email": "unknown@example.test"},
+        )
+        assert unknown_email.status_code == request_reset.status_code
+        assert unknown_email.json() == request_reset.json()
+
+        with TestClient(app) as old_browser:
+            old_browser.cookies.set(settings.session_cookie_name, old_session)
+            assert old_browser.get("/api/auth/me").json()["authenticated"] is True
+
+        completed = client.post(
+            "/api/auth/password/reset",
+            headers={"X-CSRF-Token": csrf},
+            json={"token": reset_token, "new_password": new_password},
+        )
+        assert completed.status_code == 200
+        assert completed.json()["password_reset"] is True
+        assert client.get("/api/auth/me").json()["authenticated"] is True
+
+        with TestClient(app) as old_browser:
+            old_browser.cookies.set(settings.session_cookie_name, old_session)
+            assert old_browser.get("/api/auth/me").json()["authenticated"] is False
+            old_csrf = _csrf(old_browser)
+            old_login = old_browser.post(
+                "/api/auth/login",
+                headers={"X-CSRF-Token": old_csrf},
+                json={"email": "reset-admin@example.test", "password": old_password},
+            )
+            assert old_login.status_code == 401
+            new_login = old_browser.post(
+                "/api/auth/login",
+                headers={"X-CSRF-Token": old_csrf},
+                json={"email": "reset-admin@example.test", "password": new_password},
+            )
+            assert new_login.status_code == 200
+
+        reused = client.post(
+            "/api/auth/password/reset",
+            headers={"X-CSRF-Token": csrf},
+            json={"token": reset_token, "new_password": "Another-Reset-Password-23!"},
+        )
+        assert reused.status_code == 400
+
+
+def test_password_reset_requires_email_delivery_configuration(monkeypatch, tmp_path) -> None:
+    import nanou_cyber_ai.api as api_module
+
+    monkeypatch.setattr(settings, "database_url", None)
+    monkeypatch.setattr(settings, "data_dir", tmp_path)
+    monkeypatch.setattr(api_module, "password_reset_email_configured", lambda: False)
+
+    with TestClient(app) as client:
+        csrf = _csrf(client)
+        response = client.post(
+            "/api/auth/password/forgot",
+            headers={"X-CSRF-Token": csrf},
+            json={"email": "unknown@example.test"},
+        )
+
+    assert response.status_code == 503
+    assert "récupération par e-mail" in response.json()["detail"]
+
+
+def test_preview_auth_session_diagnostic_logs_only_boolean_state(
+    monkeypatch, tmp_path, capsys
+) -> None:
+    import nanou_cyber_ai.api as api_module
+
+    monkeypatch.setenv("VERCEL_ENV", "preview")
+    monkeypatch.setattr(settings, "database_url", None)
+    monkeypatch.setattr(settings, "runtime_database_url", None)
+    monkeypatch.setattr(settings, "data_dir", tmp_path)
+    monkeypatch.setattr(
+        settings,
+        "bootstrap_token",
+        SecretStr("test-bootstrap-token-long-enough-1234567890"),
+    )
+
+    with TestClient(app, raise_server_exceptions=False) as client:
+        anonymous = client.get("/api/auth/me")
+        assert anonymous.status_code == 200
+        assert anonymous.json()["authenticated"] is False
+        assert capsys.readouterr().out.strip().split() == [
+            "auth_session_diagnostic",
+            "cookie_received=false",
+            "session_valid=false",
+            "lookup_error=false",
+        ]
+
+        csrf = _csrf(client)
+        bootstrap = client.post(
+            "/api/auth/bootstrap",
+            headers={"X-CSRF-Token": csrf},
+            json={
+                "email": "diagnostic-admin@example.test",
+                "display_name": "Diagnostic Admin",
+                "password": "Diagnostic-Admin-Password-42!",
+                "bootstrap_token": "test-bootstrap-token-long-enough-1234567890",
+            },
+        )
+        assert bootstrap.status_code == 200
+        session_cookie = client.cookies.get(settings.session_cookie_name)
+        assert session_cookie
+
+        authenticated = client.get("/api/auth/me")
+        assert authenticated.status_code == 200
+        assert authenticated.json()["authenticated"] is True
+        valid_log = capsys.readouterr().out.strip()
+        assert valid_log.split() == [
+            "auth_session_diagnostic",
+            "cookie_received=true",
+            "session_valid=true",
+            "lookup_error=false",
+        ]
+        assert session_cookie not in valid_log
+        assert "diagnostic-admin@example.test" not in valid_log
+
+        def fail_session_lookup(_request):
+            raise RuntimeError("diagnostic-must-not-log-this-exception")
+
+        monkeypatch.setattr(api_module, "_current_user", fail_session_lookup)
+        failed = client.get("/api/auth/me")
+        assert failed.status_code == 500
+        error_log = capsys.readouterr().out.strip()
+        assert error_log.split() == [
+            "auth_session_diagnostic",
+            "cookie_received=true",
+            "session_valid=false",
+            "lookup_error=true",
+        ]
+        assert session_cookie not in error_log
+        assert "diagnostic-must-not-log-this-exception" not in error_log
+
+
+def test_preview_auth_session_diagnostic_is_disabled_outside_preview(
+    monkeypatch, tmp_path, capsys
+) -> None:
+    monkeypatch.setenv("VERCEL_ENV", "production")
+    monkeypatch.setattr(settings, "database_url", None)
+    monkeypatch.setattr(settings, "runtime_database_url", None)
+    monkeypatch.setattr(settings, "data_dir", tmp_path)
+
+    with TestClient(app) as client:
+        response = client.get("/api/auth/me")
+
+    assert response.status_code == 200
+    assert response.json()["authenticated"] is False
+    assert capsys.readouterr().out == ""

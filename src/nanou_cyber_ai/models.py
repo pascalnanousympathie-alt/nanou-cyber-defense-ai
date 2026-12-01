@@ -120,6 +120,12 @@ class AuthRegisterIn(AuthAccountIn):
     pass
 
 
+class GoogleSignInIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    credential: str = Field(min_length=20, max_length=16_384)
+
+
 class AuthLoginIn(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -133,6 +139,27 @@ class AuthLoginIn(BaseModel):
         if not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", normalized):
             raise ValueError("A valid email address is required.")
         return normalized
+
+
+class PasswordResetRequestIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    email: str = Field(min_length=6, max_length=320)
+
+    @field_validator("email")
+    @classmethod
+    def normalize_email(cls, value: str) -> str:
+        normalized = value.strip().lower()
+        if not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", normalized):
+            raise ValueError("A valid email address is required.")
+        return normalized
+
+
+class PasswordResetCompleteIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    token: str = Field(min_length=40, max_length=128, pattern=r"^[A-Za-z0-9_-]+$")
+    new_password: str = Field(min_length=12, max_length=128)
 
 
 class AdminPairingExchangeIn(BaseModel):
