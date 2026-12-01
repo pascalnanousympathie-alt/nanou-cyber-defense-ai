@@ -462,6 +462,7 @@ function expireCurrentSession() {
   configuredMalwareModel = null;
   adminUsersCache = [];
   adminAuditCache = [];
+  renderAudit([]);
   currentCategory = "home";
   loadedCategories.clear();
   renderAdminUsers([]);
@@ -1397,6 +1398,7 @@ async function revalidateAuthSession() {
       if (roleChanged) {
         adminUsersCache = [];
         adminAuditCache = [];
+        renderAudit([]);
         configuredMalwareModel = null;
         loadedCategories.clear();
         renderAdminUsers([]);
