@@ -18,6 +18,14 @@ def test_expired_sessions_clear_cached_workspace_and_revalidate() -> None:
     )
     assert "adminUsersCache = [];" in response.text
     assert "adminAuditCache = [];" in response.text
+    expired_body = response.text.split("function expireCurrentSession()", 1)[1].split(
+        "async function apiRequest(", 1
+    )[0]
+    role_change_body = response.text.split("if (roleChanged) {", 1)[1].split(
+        "\\n      }", 1
+    )[0]
+    assert "renderAudit([]);" in expired_body
+    assert "renderAudit([]);" in role_change_body
     assert 'byId("metadata-list").replaceChildren();' in response.text
     assert 'setAuthPanels("login");' in response.text
     assert "async function revalidateAuthSession()" in response.text
