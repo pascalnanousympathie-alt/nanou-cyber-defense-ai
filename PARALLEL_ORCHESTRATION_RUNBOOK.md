@@ -1,3 +1,5 @@
+# Parallel Orchestration Runbook — Nanou Cyber Defense AI
+
 ## Authoritative continuation — 2026-12-01 (PR #18 release and PR #20)
 
 This addendum is the current operational source of truth for source/release state. Historical entries below remain useful for incident chronology but must not override the verified state recorded here.
@@ -26,8 +28,6 @@ This addendum is the current operational source of truth for source/release stat
 2. Run the PR #20 expiry/revalidation acceptance and retain the exact observations, not assumptions.
 3. If no authenticated browser context is available, mark BLOCKED with the observed limitation and continue independent review only; keep Draft.
 4. After acceptance, request explicit approval before any PR #20 merge or Production promotion.
-
-# Parallel Orchestration Runbook — Nanou Cyber Defense AI
 
 ## Latest verified continuation — 2026-12-01 (Production auth schema + scheduled backup)
 
