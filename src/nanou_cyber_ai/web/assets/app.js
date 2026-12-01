@@ -456,7 +456,27 @@ async function ensureCsrf() {
   return csrfToken;
 }
 
+function expireCurrentSession() {
+  if (!currentUser) return;
+  currentUser = null;
+  configuredMalwareModel = null;
+  adminUsersCache = [];
+  adminAuditCache = [];
+  renderAudit([]);
+  currentCategory = "home";
+  loadedCategories.clear();
+  renderAdminUsers([]);
+  byId("metadata-list").replaceChildren();
+  byId("metadata-total").textContent = "0";
+  byId("inference-features").value = "";
+  byId("inference-result").replaceChildren();
+  setAuthPanels("login");
+  byId("auth-message").textContent =
+    "Votre session a expiré ou a été révoquée. Connectez-vous à nouveau pour continuer.";
+}
+
 async function apiRequest(path, options = {}) {
+  const requestUserId = currentUser?.id ?? null;
   const method = (options.method || "GET").toUpperCase();
   const headers = {
     Accept: "application/json",
@@ -506,6 +526,9 @@ async function apiRequest(path, options = {}) {
     await ensureCsrf();
     response = await sendRequest();
     payload = await readPayload(response);
+  }
+  if (response.status === 401 && requestUserId && currentUser?.id === requestUserId) {
+    expireCurrentSession();
   }
   if (!response.ok) {
     const detail = typeof payload?.detail === "string" ? payload.detail : `HTTP ${response.status}`;
@@ -1352,6 +1375,52 @@ document.querySelectorAll("[data-category-target]").forEach((link) => {
 document.querySelectorAll("[data-open-category]").forEach((button) => {
   button.addEventListener("click", () => showCategory(button.dataset.openCategory));
 });
+
+let authRevalidationInFlight = null;
+
+async function revalidateAuthSession() {
+  const expectedUserId = currentUser?.id;
+  if (!expectedUserId || document.hidden || authRevalidationInFlight) return;
+  authRevalidationInFlight = (async () => {
+    try {
+      const status = await apiRequest("/api/auth/me");
+      if (currentUser?.id !== expectedUserId) return;
+      if (!status?.authenticated || !status.user || status.user.id !== expectedUserId) {
+        expireCurrentSession();
+        return;
+      }
+      const roleChanged = status.user.role !== currentUser.role;
+      currentUser = status.user;
+      byId("account-name").textContent = currentUser.display_name;
+      byId("account-email").textContent = currentUser.email;
+      byId("account-role").textContent = currentUser.role.toUpperCase();
+      byId("user-badge").textContent = `${currentUser.display_name} · ${currentUser.role}`;
+      if (roleChanged) {
+        adminUsersCache = [];
+        adminAuditCache = [];
+        renderAudit([]);
+        configuredMalwareModel = null;
+        loadedCategories.clear();
+        renderAdminUsers([]);
+        setAuthPanels("account");
+      }
+    } catch {
+      // apiRequest clears the UI on a confirmed 401. Network errors are transient
+      // and must not be mistaken for a revoked session.
+    }
+  })();
+  try {
+    await authRevalidationInFlight;
+  } finally {
+    authRevalidationInFlight = null;
+  }
+}
+
+document.addEventListener("visibilitychange", () => {
+  if (!document.hidden) void revalidateAuthSession();
+});
+window.addEventListener("focus", () => void revalidateAuthSession());
+window.setInterval(() => void revalidateAuthSession(), 60_000);
 
 async function initializePlatform() {
   renderCvePlaceholder();
