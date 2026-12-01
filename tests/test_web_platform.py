@@ -22,7 +22,7 @@ def test_expired_sessions_clear_cached_workspace_and_revalidate() -> None:
         "async function apiRequest(", 1
     )[0]
     role_change_body = response.text.split("if (roleChanged) {", 1)[1].split(
-        "\\n      }", 1
+        "      }", 1
     )[0]
     assert "renderAudit([]);" in expired_body
     assert "renderAudit([]);" in role_change_body
