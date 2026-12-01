@@ -1,3 +1,32 @@
+## Authoritative continuation — 2026-12-01 (PR #18 release and PR #20)
+
+This addendum is the current operational source of truth for source/release state. Historical entries below remain useful for incident chronology but must not override the verified state recorded here.
+
+### Source and release checkpoints
+
+- Default branch `main` compares **identical** to merge commit `0016a3160e4c336677a9eac807617222943451ff`.
+- PR #18 is **MERGED** on 2026-12-01 at `0016a3160e4c336677a9eac807617222943451ff`. The old entries below that describe it as Draft/Open/unmerged are historical only.
+- Production Vercel deployment `dpl_2qm1NkfyyyYUhnaJBHAkmC7zvCay` is **READY** on `0016a3160e4c336677a9eac807617222943451ff`; canonical hostname: `nanou-cyber-defense-ai.vercel.app`. Last verified `/ready` = HTTP 200 with PostgreSQL and `/api/auth/providers` = HTTP 200 with Google enabled. Keep Vercel SSO enabled.
+- PR #20 is the separate session-expiry frontend fix, based on the merged Production source `0016a3160e4c336677a9eac807617222943451ff`. Branch `fix/session-expiry-ui-main-20261201`; head `d74ef8717ed7ec580c2440137f70ea3925397f7c`. It is still **Draft/Open/mergeable/unmerged**.
+- PR #20 contains only the frontend app asset and its web-platform regression test. It revalidates identity on focus/visibility/60-second timer, clears stale privileged UI after confirmed 401, protects against an old request clearing a new identity, and retains server-side RBAC as the enforcement boundary.
+- Exact-head PR #20 CI [46699329249](https://github.com/pascalnanousympathie-alt/nanou-cyber-defense-ai/actions/runs/46699329249) **SUCCESS**: Ruff lint/format, 170 tests passed / 4 skipped, ML smoke 13 passed, dependency audit clean. Security [46699329306](https://github.com/pascalnanousympathie-alt/nanou-cyber-defense-ai/actions/runs/46699329306) **SUCCESS**: Gitleaks, CodeQL Python and CodeQL JavaScript/TypeScript. Vercel Preview deployment `dpl_66JTbXoyHz2WdZGtD4rsLo7k4Sma` is READY on the exact head.
+- PR #20 anonymous smoke confirms `/ready` HTTP 200 and Admin API HTTP 401 when no approved session is presented. Preview Google provider is disabled because `NANOU_GOOGLE_CLIENT_ID` is absent in that Preview environment; Production provider status is a separate verified `google.enabled=true`. Do not infer Production failure from the Preview-only setting.
+  
+### Outstanding acceptance gate
+
+- Same-browser authenticated acceptance has **not** passed. The Opera Production tab was signed out at the latest check. The attempt to inspect the exact PR #20 Preview tab timed out before the page became readable; it does not prove deployment failure.
+- The same-browser test must confirm: signed-in Admin visible before expiry; expiry/revocation detected by a request or revalidation; cached Admin content and role-specific state cleared; login gate shown; transient network failure does not log out; and a newly authenticated identity is not cleared by a late 401 from an earlier identity.
+- Browser Connector acceptance evidence is documented in [PR #20 comment](https://github.com/pascalnanousympathie-alt/nanou-cyber-defense-ai/pull/20#issuecomment-7318979461).
+- Keep PR #20 Draft until the owner-controlled authenticated test is completed. Do not automatically initiate Google sign-in, password reset, logout, or consent. Never read or disclose credentials, OTPs, cookies, session tokens, or secrets.
+- Do not rebase or modify the old stacked PR #19 branch as a way to solve PR #20's acceptance gate. Do not merge/deploy PR #20, modify OAuth/SSO, mutate Production DB/data/roles, or trigger payments without separate owner approval.
+
+### Continuation protocol
+
+1. Use a browser context the owner has authenticated normally; verify only application-visible status and safe read-only endpoints. Do not inspect cookie values.
+2. Run the PR #20 expiry/revalidation acceptance and retain the exact observations, not assumptions.
+3. If no authenticated browser context is available, mark BLOCKED with the observed limitation and continue independent review only; keep Draft.
+4. After acceptance, request explicit approval before any PR #20 merge or Production promotion.
+
 # Parallel Orchestration Runbook — Nanou Cyber Defense AI
 
 ## Latest verified continuation — 2026-12-01 (Production auth schema + scheduled backup)
