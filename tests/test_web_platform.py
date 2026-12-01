@@ -1,7 +1,6 @@
 import re
 
 from fastapi.testclient import TestClient
-
 from nanou_cyber_ai.api import app
 
 
@@ -13,7 +12,10 @@ def test_expired_sessions_clear_cached_workspace_and_revalidate() -> None:
     assert response.status_code == 200
     assert "function expireCurrentSession()" in response.text
     assert "const requestUserId = currentUser?.id ?? null;" in response.text
-    assert "response.status === 401 && requestUserId && currentUser?.id === requestUserId" in response.text
+    assert (
+        "response.status === 401 && requestUserId && currentUser?.id === requestUserId"
+        in response.text
+    )
     assert "adminUsersCache = [];" in response.text
     assert "adminAuditCache = [];" in response.text
     assert 'byId("metadata-list").replaceChildren();' in response.text
