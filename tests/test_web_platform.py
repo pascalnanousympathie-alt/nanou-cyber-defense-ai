@@ -1,6 +1,7 @@
 import re
 
 from fastapi.testclient import TestClient
+
 from nanou_cyber_ai.api import app
 
 
