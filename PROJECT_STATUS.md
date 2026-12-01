@@ -1,3 +1,5 @@
+# Project Status — Nanou Cyber Defense AI
+
 ## Authoritative continuation — 2026-12-01 (PR #18 merged; PR #20 session-expiry fix)
 
 This entry supersedes earlier status statements below that say PR #18 is still Draft/Open/unmerged or that its Google sign-in release is not yet merged. Those older entries are retained as historical records.
@@ -14,8 +16,6 @@ This entry supersedes earlier status statements below that say PR #18 is still D
 - PR #19's older stacked branch was not modified or rebased. No Production deployment/configuration, SSO, OAuth, database data/roles, payment flow or secrets were changed during the PR #20 continuation.
 
 Next action: perform authenticated same-browser expiry/revalidation acceptance on the PR #20 Preview. If no owner-authenticated browser session is available, keep the PR Draft and continue only independent review/documentation work.
-
-# Project Status — Nanou Cyber Defense AI
 
 ## Latest verified continuation — 2026-12-01 (Production auth schema + scheduled backup)
 
