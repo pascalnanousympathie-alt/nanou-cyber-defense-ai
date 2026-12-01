@@ -21,9 +21,7 @@ def test_expired_sessions_clear_cached_workspace_and_revalidate() -> None:
     expired_body = response.text.split("function expireCurrentSession()", 1)[1].split(
         "async function apiRequest(", 1
     )[0]
-    role_change_body = response.text.split("if (roleChanged) {", 1)[1].split(
-        "      }", 1
-    )[0]
+    role_change_body = response.text.split("if (roleChanged) {", 1)[1].split("      }", 1)[0]
     assert "renderAudit([]);" in expired_body
     assert "renderAudit([]);" in role_change_body
     assert 'byId("metadata-list").replaceChildren();' in response.text
