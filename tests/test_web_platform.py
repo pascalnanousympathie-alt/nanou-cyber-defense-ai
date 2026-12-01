@@ -28,6 +28,7 @@ def test_expired_sessions_clear_cached_workspace_and_revalidate() -> None:
     assert "window.setInterval(() => void revalidateAuthSession(), 60_000)" in response.text
     assert "Network errors are transient" in response.text
 
+
 def test_web_platform_serves_home_page_and_assets() -> None:
     with TestClient(app) as client:
         home = client.get("/")
